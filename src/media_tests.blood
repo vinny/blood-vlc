@@ -1,0 +1,124 @@
+namespace blood_vlc
+
+priv fn push_u32_le(mut out: Vec<u8>, v: u32) {
+    out.push((v & 0xff).to_u8())
+    out.push(((v >> 8) & 0xff).to_u8())
+    out.push(((v >> 16) & 0xff).to_u8())
+    out.push(((v >> 24) & 0xff).to_u8())
+}
+
+priv fn push_u16_le(mut out: Vec<u8>, v: u16) {
+    out.push((v & 0xff).to_u8())
+    out.push(((v >> 8) & 0xff).to_u8())
+}
+
+/// Builds a minimal valid 16-bit mono PCM WAV file in memory.
+priv fn make_test_wav(sample_rate: u32, frame_count: u32) -> Vec<u8> {
+    let data_bytes: u32 = frame_count * 2
+    let riff_size: u32 = 36 + data_bytes
+    let out: Vec<u8> = []
+    // "RIFF"
+    out.push(0x52); out.push(0x49); out.push(0x46); out.push(0x46)
+    push_u32_le(mut out, riff_size)
+    // "WAVE"
+    out.push(0x57); out.push(0x41); out.push(0x56); out.push(0x45)
+    // "fmt "
+    out.push(0x66); out.push(0x6d); out.push(0x74); out.push(0x20)
+    push_u32_le(mut out, 16) // PCM chunk size
+    push_u16_le(mut out, 1)  // PCM format
+    push_u16_le(mut out, 1)  // mono
+    push_u32_le(mut out, sample_rate)
+    push_u32_le(mut out, sample_rate * 2) // byte rate
+    push_u16_le(mut out, 2)  // block align
+    push_u16_le(mut out, 16) // bits per sample
+    // "data"
+    out.push(0x64); out.push(0x61); out.push(0x74); out.push(0x61)
+    push_u32_le(mut out, data_bytes)
+    for i in 0..frame_count {
+        let sample: u16 = if (i % 2) == 0 { 0x1000 } else { 0x0000 }
+        push_u16_le(mut out, sample)
+    }
+    out
+}
+
+test "korotkoff adapter probes and decodes synthetic PCM WAV" {
+    let wav = make_test_wav(48_000, 128)
+    let info = probe_audio_bytes(move wav)?
+    assert info.sample_rate == 48_000
+    assert info.channels == 1
+    assert info.bits_per_sample == 16
+    assert info.total_frames == 128
+
+    let wav2 = make_test_wav(48_000, 128)
+    let dec = decode_audio_bytes(move wav2, 256)?
+    assert dec.decoded_frames == 128
+    assert dec.decoded_samples == 128
+}
+
+test "korotkoff adapter rejects non-audio bytes" {
+    let junk: Vec<u8> = [0x01, 0x02, 0x03, 0x04]
+    match probe_audio_bytes(move junk) {
+        .Err(.InvalidSource(_)) => {}
+        _ => assert false
+    }
+}
+
+test "remux adapter rejects unknown container bytes" {
+    let junk: Vec<u8> = [0xde, 0xad, 0xbe, 0xef, 0x00, 0x01, 0x02, 0x03]
+    match probe_container_bytes(move junk) {
+        .Err(.InvalidSource(_)) => {}
+        _ => assert false
+    }
+    let junk2: Vec<u8> = [0xde, 0xad, 0xbe, 0xef, 0x00, 0x01, 0x02, 0x03]
+    match count_packets_bytes(move junk2, 10) {
+        .Err(.InvalidSource(_)) => {}
+        _ => assert false
+    }
+}
+
+test "remux adapter muxes and demuxes an H264 MP4 in pure Blood" {
+    let track = remux.MuxTrack {
+        kind: .Video,
+        codec: .H264,
+        codec_private: [
+            0x01, 0x42, 0x00, 0x1e, 0xff, 0xe1,
+            0x00, 0x04, 0x67, 0x42, 0x00, 0x1e,
+            0x01, 0x00, 0x04, 0x68, 0xce, 0x38, 0x80,
+        ],
+        timescale: 90_000,
+        width: 320,
+        height: 180,
+    }
+    let mx_res: Result<remux.Muxer, remux.Error> = try remux.Muxer.new([track], 1.0)
+    let mp4: Vec<u8> = []
+    match mx_res {
+        .Ok(mx) => {
+            mp4.push_bytes(mx.init())
+            let pkt = remux.Packet {
+                track: 0,
+                pts: 0,
+                dts: .Some(0),
+                duration: .Some(3000),
+                key: true,
+                data: [0x00, 0x00, 0x00, 0x04, 0x65, 0x88, 0x84, 0x00],
+            }
+            let frag_res: Result<Vec<u8>, remux.Error> = try mx.fragment(1, [pkt])
+            match frag_res {
+                .Ok(seg) => mp4.push_bytes(seg)
+                .Err(_) => assert false
+            }
+        }
+        .Err(_) => assert false
+    }
+
+    let mp4_copy = mp4.clone()
+    let summary = probe_container_bytes(move mp4)?
+    assert !summary.is_matroska
+    assert summary.fragmented
+    assert summary.track_count == 1
+    assert summary.video_tracks == 1
+    assert summary.audio_tracks == 0
+
+    let packet_count = count_packets_bytes(move mp4_copy, 10)?
+    assert packet_count == 1
+}

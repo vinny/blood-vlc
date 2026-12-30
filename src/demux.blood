@@ -1,0 +1,71 @@
+namespace blood_vlc
+
+/// High-level summary of a probed container (MKV, WebM, MP4, or MOV).
+@derive(Eq, Show)
+pub struct ContainerSummary {
+    pub format: str
+    pub is_matroska: bool
+    pub fragmented: bool
+    pub track_count: u64
+    pub video_tracks: u64
+    pub audio_tracks: u64
+    pub subtitle_tracks: u64
+    pub has_duration: bool
+}
+
+/// Probes container headers from raw bytes using `remux` (MKV/WebM/MP4/MOV).
+pub fn probe_container_bytes(move bytes: Vec<u8>) -> Result<ContainerSummary, PlayerError> {
+    provide { remux.Source.Memory(move bytes) } {
+        let res: Result<remux.Media, remux.Error> = try remux.open()
+        match res {
+            .Ok(m) => {
+                let video_tracks: u64 = 0
+                let audio_tracks: u64 = 0
+                let subtitle_tracks: u64 = 0
+                for t in m.tracks {
+                    match t.kind {
+                        .Video => video_tracks += 1
+                        .Audio => audio_tracks += 1
+                        .Subtitle => subtitle_tracks += 1
+                        .Other => {}
+                    }
+                }
+                let is_matroska = m.container == .Matroska
+                let has_duration = m.duration != .None
+                .Ok(ContainerSummary {
+                    format: m.format.clone(),
+                    is_matroska,
+                    fragmented: m.fragmented,
+                    track_count: m.tracks.len(),
+                    video_tracks,
+                    audio_tracks,
+                    subtitle_tracks,
+                    has_duration,
+                })
+            }
+            .Err(_) => .Err(.InvalidSource("unsupported or malformed container"))
+        }
+    }
+}
+
+/// Demuxes up to `max_packets` from raw container bytes and returns how many were read.
+pub fn count_packets_bytes(move bytes: Vec<u8>, max_packets: u64) -> Result<u64, PlayerError> {
+    provide { remux.Source.Memory(move bytes) } {
+        let open_res: Result<remux.Media, remux.Error> = try remux.open()
+        let m = match open_res {
+            .Ok(media) => media
+            .Err(_) => return .Err(.InvalidSource("unsupported or malformed container"))
+        }
+        let pkts = m.packets()
+        let count: u64 = 0
+        while count < max_packets {
+            let next_res: Result<Option<remux.Packet>, remux.Error> = try pkts.next(m)
+            match next_res {
+                .Ok(.Some(_)) => count += 1
+                .Ok(.None) => break
+                .Err(_) => return .Err(.InvalidSource("error reading container packets"))
+            }
+        }
+        .Ok(count)
+    }
+}

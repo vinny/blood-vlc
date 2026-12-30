@@ -1,0 +1,57 @@
+namespace blood_vlc
+
+/// Summary of a probed or decoded audio stream from `korotkoff`.
+@derive(Eq, Show)
+pub struct AudioSummary {
+    pub kind: str
+    pub sample_rate: u32
+    pub channels: u32
+    pub bits_per_sample: u32
+    pub total_frames: u64
+    pub decoded_frames: u64
+    pub decoded_samples: u64
+}
+
+/// Opens an audio byte buffer with `korotkoff` and inspects stream metadata.
+pub fn probe_audio_bytes(move bytes: Vec<u8>) -> Result<AudioSummary, PlayerError> {
+    let res: Result<korotkoff.Song, korotkoff.pcm.Error> = try korotkoff.open(move bytes)
+    match res {
+        .Ok(song) => .Ok(AudioSummary {
+            kind: song.info.kind.clone(),
+            sample_rate: song.info.format.rate,
+            channels: song.info.format.channels,
+            bits_per_sample: song.info.bits,
+            total_frames: song.info.frames,
+            decoded_frames: 0,
+            decoded_samples: 0,
+        })
+        .Err(_) => .Err(.InvalidSource("unsupported or malformed audio"))
+    }
+}
+
+/// Decodes up to `max_frames` from an audio byte buffer using `korotkoff`.
+pub fn decode_audio_bytes(move bytes: Vec<u8>, max_frames: u64) -> Result<AudioSummary, PlayerError> {
+    let res: Result<korotkoff.Song, korotkoff.pcm.Error> = try korotkoff.open(move bytes)
+    let song = match res {
+        .Ok(s) => s
+        .Err(_) => return .Err(.InvalidSource("unsupported or malformed audio"))
+    }
+    let out: Vec<f32> = []
+    let decoded_frames: u64 = 0
+    while decoded_frames < max_frames {
+        let got = song.next(mut out)
+        if got == 0 {
+            break
+        }
+        decoded_frames += got
+    }
+    .Ok(AudioSummary {
+        kind: song.info.kind.clone(),
+        sample_rate: song.info.format.rate,
+        channels: song.info.format.channels,
+        bits_per_sample: song.info.bits,
+        total_frames: song.info.frames,
+        decoded_frames,
+        decoded_samples: out.len(),
+    })
+}
