@@ -1,0 +1,68 @@
+namespace blood_vlc_android
+
+extern service BridgeAnchor {
+    fn touch() = "bloodvlc_bridge_anchor"
+}
+
+/// Returns packed 0xRRGGBB background color (0=Light, 1=Dark, 2=OLED).
+@export("bloodvlc_palette_bg")
+pub fn palette_bg(mode_id: i32) -> u32 needs { BridgeAnchor } {
+    BridgeAnchor.touch()
+    match mode_id {
+        1 => 0x111115
+        2 => 0x000000
+        _ => 0xF7F7FA
+    }
+}
+
+/// Returns packed 0xRRGGBB surface color (0=Light, 1=Dark, 2=OLED).
+@export("bloodvlc_palette_surface")
+pub fn palette_surface(mode_id: i32) -> u32 {
+    match mode_id {
+        1 => 0x1C1C23
+        2 => 0x0A0A0D
+        _ => 0xFFFFFF
+    }
+}
+
+/// Returns packed 0xRRGGBB VLC-inspired accent color.
+@export("bloodvlc_palette_accent")
+pub fn palette_accent(_mode_id: i32) -> u32 {
+    0xFF8800
+}
+
+/// Returns packed 0xRRGGBB primary text color (0=Light, 1=Dark, 2=OLED).
+@export("bloodvlc_palette_text")
+pub fn palette_text(mode_id: i32) -> u32 {
+    match mode_id {
+        1 | 2 => 0xF2F2F7
+        _ => 0x141418
+    }
+}
+
+/// Returns the default player volume from the pure-Blood core (100%).
+@export("bloodvlc_default_volume")
+pub fn default_volume() -> u32 {
+    let p = blood_vlc.Player.new()
+    p.effective_volume()
+}
+
+/// Classifies an extension code using `blood_vlc.MediaKind.from_extension`.
+/// Returns 1=Audio, 2=Video, 0=Unknown.
+@export("bloodvlc_core_probe_kind")
+pub fn probe_kind(code: i32) -> i32 {
+    let ext = match code {
+        1 => "flac"
+        2 => "mp3"
+        3 => "mp4"
+        4 => "mkv"
+        _ => "bin"
+    }
+    match blood_vlc.MediaKind.from_extension(ext) {
+        .Audio => 1
+        .Video => 2
+        .Unknown => 0
+    }
+}
+
+pub fn main() {}
