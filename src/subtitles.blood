@@ -1,0 +1,22 @@
+namespace blood_vlc
+
+/// Thin adapter around `vtt_srt` to parse SRT/WebVTT subtitle tracks.
+pub fn parse_subtitles(format: str, content: str) -> Result<u64, PlayerError> {
+    match format {
+        "srt" => {
+            let res: Result<vtt_srt.SubtitleTrack, vtt_srt.SubtitleError> = try vtt_srt.parse_srt(content)
+            match res {
+                .Ok(track) => .Ok(track.cues.len())
+                .Err(_) => .Err(.InvalidSource("invalid SRT subtitle"))
+            }
+        }
+        "vtt" => {
+            let res: Result<vtt_srt.SubtitleTrack, vtt_srt.SubtitleError> = try vtt_srt.parse_vtt(content)
+            match res {
+                .Ok(track) => .Ok(track.cues.len())
+                .Err(_) => .Err(.InvalidSource("invalid WebVTT subtitle"))
+            }
+        }
+        _ => .Err(.UnsupportedFormat(format.clone()))
+    }
+}

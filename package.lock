@@ -1,0 +1,64 @@
+Lock {
+  deps: [
+    LockedDep {
+      name: "audio"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.28"
+      commit: "c3b7430d145ebedb7248e0b92a86780d14c8c211"
+      hash: "blake3:1ab8e3a438d4491e9dbdc2dcefb51cd262143647378396bf605e09bb9cb001a1"
+      path: "pkg/audio"
+    }
+    LockedDep {
+      name: "blood_android_fs"
+      url: "https://github.com/vinny/blood-android-fs.git"
+      version: "0.2.2"
+      ref: "refs/tags/v0.2.2"
+      commit: "6194d04404c157a3d121357c114ef40c757b00fe"
+      hash: "blake3:990fe44e98aa1319c9e786d2456e9b88ba9cc82050c496c7f14ad29585403d7f"
+      allow_ffi: true
+    }
+    LockedDep {
+      name: "blood_iconify"
+      url: "https://github.com/vinny/blood-iconify.git"
+      version: "0.2.2"
+      ref: "refs/tags/v0.2.2"
+      commit: "fe974db720d80db8b6bbc37ee728f5faf6493bf0"
+      hash: "blake3:f0484c913843b3284a83a93ee7e73510bf08249fffa2e5d4891ffd6bd5b930d0"
+    }
+    LockedDep {
+      name: "korotkoff"
+      url: "https://github.com/sithtoast/korotkoff.git"
+      version: "0.4.0"
+      ref: "refs/tags/v0.4.0"
+      commit: "74a31bdc8fef8cc3ad9e19e5a5a8922b964d40f8"
+      hash: "blake3:5bd207e3d5697149e2456dc7484fae57846b9e7caf40f6cfa603f7732b0c7522"
+    }
+    LockedDep {
+      name: "remux"
+      url: "https://github.com/8bury/remux.blood.git"
+      version: "0.1.0"
+      ref: "refs/heads/main"
+      commit: "53e06be346e71e3dc84dd6f34787a2277829c9e3"
+      hash: "blake3:85da4eac1df57fb529b27b3b9085ea6a316fada2c1be3db6801952661c062405"
+      path: "remux"
+    }
+    LockedDep {
+      name: "timeline"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.28"
+      commit: "c3b7430d145ebedb7248e0b92a86780d14c8c211"
+      hash: "blake3:b8aaafc09c0d31fa5c3097fb68af00740ba07a4826040cafb55c02ddff999c06"
+      path: "pkg/timeline"
+    }
+    LockedDep {
+      name: "vtt_srt"
+      url: "https://github.com/Blood-Libs/vtt-srt.git"
+      version: "0.1.0"
+      ref: "refs/heads/main"
+      commit: "3c2ee9b907bef2b4f653f25abc7acc91616e192a"
+      hash: "blake3:84c1268eba13ea3b2a464c0c84d281b0871c54b9194f691864487d9694b6b83c"
+    }
+  ]
+}

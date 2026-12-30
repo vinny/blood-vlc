@@ -1,0 +1,16 @@
+namespace blood_vlc
+
+test "vtt_srt integration parses SRT and WebVTT tracks" {
+    let srt = "1\n00:00:01,000 --> 00:00:03,000\nHello blood-vlc\n"
+    let srt_count = parse_subtitles("srt", srt)?
+    assert srt_count == 1
+
+    let vtt = "WEBVTT\n\n00:00:02.000 --> 00:00:04.500\nSecond cue\n"
+    let vtt_count = parse_subtitles("vtt", vtt)?
+    assert vtt_count == 1
+
+    match parse_subtitles("sub", "") {
+        .Err(.UnsupportedFormat(ext)) => assert ext == "sub"
+        _ => assert false
+    }
+}
