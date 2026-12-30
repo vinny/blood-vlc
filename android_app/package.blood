@@ -35,11 +35,13 @@ Package {
                 "android/host/vulkan_text_android.c",
                 "android/host/text_android.c",
                 "android/host/text_atlas_android.c",
+                "native/aaudio_out.c",
+                "native/video_player.c",
                 "native/bloodvlc_bridge.c",
             ]
             include_dirs: ["android"]
             c_flags: ["-std=c23", "-DBLOOD_ANDROID_VIEW"]
-            libs: ["android", "log", "m", "dl"]
+            libs: ["android", "aaudio", "mediandk", "log", "m", "dl"]
         }
     }
 }

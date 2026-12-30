@@ -13,6 +13,17 @@ extern uint32_t bloodvlc_palette_text(int32_t mode_id);
 extern uint32_t bloodvlc_default_volume(void);
 extern int32_t bloodvlc_core_probe_kind(int32_t code);
 
+extern bool bloodvlc_media_start_fd(int fd, int64_t size, JNIEnv *env, jobject surface);
+extern void bloodvlc_media_stop(void);
+extern void bloodvlc_media_set_paused(bool paused);
+extern void bloodvlc_media_seek_ms(int64_t ms);
+extern int64_t bloodvlc_media_position_ms(void);
+extern int64_t bloodvlc_media_duration_ms(void);
+extern int64_t bloodvlc_media_frames_rendered(void);
+extern int64_t bloodvlc_media_frames_dropped(void);
+extern bool bloodvlc_media_is_playing(void);
+extern void bloodvlc_aaudio_set_volume(int32_t volume_percent);
+
 void bloodvlc_bridge_anchor(void) {
     /* Keeps this translation unit linked inside libbloodvlc.so. */
 }
@@ -47,49 +58,72 @@ uint64_t blood_android_snapshot(uint64_t handle, uint8_t *out, size_t cap) {
     return 0u;
 }
 
-JNIEXPORT jint JNICALL
-Java_com_vinny_bloodvlc_BloodVlcActivity_nativePaletteBg(JNIEnv *env, jclass cls, jint mode_id) {
-    (void)env; (void)cls;
-    return (jint)bloodvlc_palette_bg((int32_t)mode_id);
+static jint j_palette_bg(JNIEnv *env, jclass cls, jint mode_id) {
+    (void)env; (void)cls; return (jint)bloodvlc_palette_bg((int32_t)mode_id);
 }
-
-JNIEXPORT jint JNICALL
-Java_com_vinny_bloodvlc_BloodVlcActivity_nativePaletteSurface(JNIEnv *env, jclass cls, jint mode_id) {
-    (void)env; (void)cls;
-    return (jint)bloodvlc_palette_surface((int32_t)mode_id);
+static jint j_palette_surface(JNIEnv *env, jclass cls, jint mode_id) {
+    (void)env; (void)cls; return (jint)bloodvlc_palette_surface((int32_t)mode_id);
 }
-
-JNIEXPORT jint JNICALL
-Java_com_vinny_bloodvlc_BloodVlcActivity_nativePaletteAccent(JNIEnv *env, jclass cls, jint mode_id) {
-    (void)env; (void)cls;
-    return (jint)bloodvlc_palette_accent((int32_t)mode_id);
+static jint j_palette_accent(JNIEnv *env, jclass cls, jint mode_id) {
+    (void)env; (void)cls; return (jint)bloodvlc_palette_accent((int32_t)mode_id);
 }
-
-JNIEXPORT jint JNICALL
-Java_com_vinny_bloodvlc_BloodVlcActivity_nativePaletteText(JNIEnv *env, jclass cls, jint mode_id) {
-    (void)env; (void)cls;
-    return (jint)bloodvlc_palette_text((int32_t)mode_id);
+static jint j_palette_text(JNIEnv *env, jclass cls, jint mode_id) {
+    (void)env; (void)cls; return (jint)bloodvlc_palette_text((int32_t)mode_id);
 }
-
-JNIEXPORT jint JNICALL
-Java_com_vinny_bloodvlc_BloodVlcActivity_nativeDefaultVolume(JNIEnv *env, jclass cls) {
-    (void)env; (void)cls;
-    return (jint)bloodvlc_default_volume();
+static jint j_default_volume(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return (jint)bloodvlc_default_volume();
 }
-
-JNIEXPORT jint JNICALL
-Java_com_vinny_bloodvlc_BloodVlcActivity_nativeProbeKind(JNIEnv *env, jclass cls, jint code) {
-    (void)env; (void)cls;
-    return (jint)bloodvlc_core_probe_kind((int32_t)code);
+static jint j_probe_kind(JNIEnv *env, jclass cls, jint code) {
+    (void)env; (void)cls; return (jint)bloodvlc_core_probe_kind((int32_t)code);
+}
+static jboolean j_media_start_fd(JNIEnv *env, jclass cls, jint fd, jlong size, jobject surface) {
+    (void)cls; return bloodvlc_media_start_fd((int)fd, (int64_t)size, env, surface) ? JNI_TRUE : JNI_FALSE;
+}
+static void j_media_stop(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; bloodvlc_media_stop();
+}
+static void j_media_set_paused(JNIEnv *env, jclass cls, jboolean paused) {
+    (void)env; (void)cls; bloodvlc_media_set_paused(paused == JNI_TRUE);
+}
+static void j_media_seek_ms(JNIEnv *env, jclass cls, jlong ms) {
+    (void)env; (void)cls; bloodvlc_media_seek_ms((int64_t)ms);
+}
+static jlong j_media_position_ms(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return (jlong)bloodvlc_media_position_ms();
+}
+static jlong j_media_duration_ms(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return (jlong)bloodvlc_media_duration_ms();
+}
+static jlong j_media_frames_rendered(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return (jlong)bloodvlc_media_frames_rendered();
+}
+static jlong j_media_frames_dropped(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return (jlong)bloodvlc_media_frames_dropped();
+}
+static jboolean j_media_is_playing(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return bloodvlc_media_is_playing() ? JNI_TRUE : JNI_FALSE;
+}
+static void j_set_volume(JNIEnv *env, jclass cls, jint volume_percent) {
+    (void)env; (void)cls; bloodvlc_aaudio_set_volume((int32_t)volume_percent);
 }
 
 static const JNINativeMethod kBloodVlcMethods[] = {
-    { "nativePaletteBg", "(I)I", (void *)Java_com_vinny_bloodvlc_BloodVlcActivity_nativePaletteBg },
-    { "nativePaletteSurface", "(I)I", (void *)Java_com_vinny_bloodvlc_BloodVlcActivity_nativePaletteSurface },
-    { "nativePaletteAccent", "(I)I", (void *)Java_com_vinny_bloodvlc_BloodVlcActivity_nativePaletteAccent },
-    { "nativePaletteText", "(I)I", (void *)Java_com_vinny_bloodvlc_BloodVlcActivity_nativePaletteText },
-    { "nativeDefaultVolume", "()I", (void *)Java_com_vinny_bloodvlc_BloodVlcActivity_nativeDefaultVolume },
-    { "nativeProbeKind", "(I)I", (void *)Java_com_vinny_bloodvlc_BloodVlcActivity_nativeProbeKind },
+    { "nativePaletteBg", "(I)I", (void *)j_palette_bg },
+    { "nativePaletteSurface", "(I)I", (void *)j_palette_surface },
+    { "nativePaletteAccent", "(I)I", (void *)j_palette_accent },
+    { "nativePaletteText", "(I)I", (void *)j_palette_text },
+    { "nativeDefaultVolume", "()I", (void *)j_default_volume },
+    { "nativeProbeKind", "(I)I", (void *)j_probe_kind },
+    { "nativeMediaStartFd", "(IJLandroid/view/Surface;)Z", (void *)j_media_start_fd },
+    { "nativeMediaStop", "()V", (void *)j_media_stop },
+    { "nativeMediaSetPaused", "(Z)V", (void *)j_media_set_paused },
+    { "nativeMediaSeekMs", "(J)V", (void *)j_media_seek_ms },
+    { "nativeMediaPositionMs", "()J", (void *)j_media_position_ms },
+    { "nativeMediaDurationMs", "()J", (void *)j_media_duration_ms },
+    { "nativeMediaFramesRendered", "()J", (void *)j_media_frames_rendered },
+    { "nativeMediaFramesDropped", "()J", (void *)j_media_frames_dropped },
+    { "nativeMediaIsPlaying", "()Z", (void *)j_media_is_playing },
+    { "nativeSetVolume", "(I)V", (void *)j_set_volume },
 };
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {

@@ -9,6 +9,7 @@ build/
 *.obj
 *.o
 *.apk
+*.apk.idsig
 *.aab
 *.keystore
 *.jks

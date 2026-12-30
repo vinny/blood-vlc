@@ -25,16 +25,25 @@ blood test
 
 ## Benchmarks (blood-vlc vs VLC for Android)
 
-Performance comparisons will be recorded across both an **Android emulator** and a **physical device**, testing four media profiles:
+### Baseline Measurements (Emulator `sdk_gphone64_x86_64`, idle, ARM translation)
 
-| Profile | Format Target | Metrics |
+| Metric | `blood-vlc` (`0.1.0`) | VLC for Android |
 |---|---|---|
-| Audio (small) | ~5 MB FLAC / MP3 / AAC | Cold start, time to first sample, RAM (PSS), CPU, seek latency, APK size |
-| Audio (large) | ~100–300 MB FLAC / WAV | Cold start, time to first sample, RAM (PSS), CPU, seek latency, APK size |
-| Video (small) | ~10 MB 720p MP4 (H.264) | Cold start, time to first frame, RAM (PSS), CPU, dropped frames, seek latency, APK size |
-| Video (large) | ~500 MB–2 GB 1080p/4K MP4 / MKV | Cold start, time to first frame, RAM (PSS), CPU, dropped frames, seek latency, APK size |
+| APK size (signed `arm64-v8a`) | **0.41 MB** (430,963 bytes) | _Pending_ |
+| Cold start (`am start -W`) | **622 ms** | _Pending_ |
+| Idle RAM (`TOTAL PSS`) | **41.0 MB** (41,976 KB) | _Pending_ |
+| Idle Native Heap / Dalvik Heap | **9.0 MB / 0.7 MB** | _Pending_ |
 
-_Results will be published here once measured on emulator and hardware._
+### Media Playback Matrix (Emulator & Physical Device)
+
+| Profile | Format Target | `blood-vlc` (Emu / Device) | VLC (Emu / Device) |
+|---|---|---|---|
+| Audio (small) | ~5 MB FLAC / MP3 / AAC | _Pending_ | _Pending_ |
+| Audio (large) | ~100–300 MB FLAC / WAV | _Pending_ | _Pending_ |
+| Video (small) | ~10 MB 720p MP4 (H.264) | _Pending_ | _Pending_ |
+| Video (large) | ~500 MB–2 GB 1080p/4K MP4 / MKV | _Pending_ | _Pending_ |
+
+Metrics tracked per run: time to first audio sample / video frame, average/peak PSS RAM, CPU %, dropped frames, seek latency.
 
 ## Credits & Inspiration
 
