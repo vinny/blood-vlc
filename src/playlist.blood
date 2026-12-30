@@ -1,0 +1,133 @@
+namespace blood_vlc
+
+/// Playback queue with repeat mode and current cursor tracking.
+pub struct Playlist {
+    pub items: Vec<MediaItem>
+    pub current_index: Option<u64>
+    pub repeat: RepeatMode
+}
+
+/// Creates an empty playlist with repeat disabled.
+pub fn Playlist.new() -> Playlist {
+    Playlist {
+        items: [],
+        current_index: .None,
+        repeat: .Off,
+    }
+}
+
+/// Returns the number of queued items.
+pub fn Playlist.len(q: Playlist) -> u64 {
+    q.items.len()
+}
+
+/// Returns true when the playlist has no items.
+pub fn Playlist.is_empty(q: Playlist) -> bool {
+    q.items.is_empty()
+}
+
+/// Appends an item; selects it automatically if the queue was empty.
+pub fn Playlist.add(mut q: Playlist, move item: MediaItem) -> u64 {
+    let idx = q.items.len()
+    q.items.push(move item)
+    if q.current_index == .None {
+        q.current_index = .Some(0)
+    }
+    idx
+}
+
+/// Clears all queued items and resets the current cursor.
+pub fn Playlist.clear(mut q: Playlist) {
+    q.items = []
+    q.current_index = .None
+}
+
+/// Updates the repeat mode for queue navigation.
+pub fn Playlist.set_repeat(mut q: Playlist, mode: RepeatMode) {
+    q.repeat = mode
+}
+
+/// Returns the duration of the currently selected item, if any.
+pub fn Playlist.current_duration_ms(q: Playlist) -> Option<u64> {
+    match q.current_index {
+        .Some(idx) => {
+            if idx < q.items.len() {
+                .Some(q.items[idx].duration_ms)
+            } else {
+                .None
+            }
+        }
+        .None => .None
+    }
+}
+
+/// Selects a specific queue index.
+pub fn Playlist.select(mut q: Playlist, index: u64) -> Result<u64, PlayerError> {
+    if index >= q.items.len() {
+        return .Err(.InvalidIndex(index))
+    }
+    q.current_index = .Some(index)
+    .Ok(index)
+}
+
+/// Advances to the next item according to `repeat`. Returns `None` at the end.
+pub fn Playlist.next(mut q: Playlist) -> Option<u64> {
+    if q.items.is_empty() {
+        return .None
+    }
+    let idx = match q.current_index {
+        .Some(i) => i
+        .None => {
+            q.current_index = .Some(0)
+            return .Some(0)
+        }
+    }
+    match q.repeat {
+        .One => .Some(idx)
+        .All => {
+            let nxt = (idx + 1) % q.items.len()
+            q.current_index = .Some(nxt)
+            .Some(nxt)
+        }
+        .Off => {
+            if idx + 1 < q.items.len() {
+                let nxt = idx + 1
+                q.current_index = .Some(nxt)
+                .Some(nxt)
+            } else {
+                .None
+            }
+        }
+    }
+}
+
+/// Moves to the previous item according to `repeat`. Returns `None` at the start.
+pub fn Playlist.prev(mut q: Playlist) -> Option<u64> {
+    if q.items.is_empty() {
+        return .None
+    }
+    let idx = match q.current_index {
+        .Some(i) => i
+        .None => {
+            q.current_index = .Some(0)
+            return .Some(0)
+        }
+    }
+    match q.repeat {
+        .One => .Some(idx)
+        .All => {
+            let prev_idx = if idx == 0 { q.items.len() - 1 } else { idx - 1 }
+            q.current_index = .Some(prev_idx)
+            .Some(prev_idx)
+        }
+        .Off => {
+            if idx > 0 {
+                let prev_idx = idx - 1
+                q.current_index = .Some(prev_idx)
+                .Some(prev_idx)
+            } else {
+                .None
+            }
+        }
+    }
+}

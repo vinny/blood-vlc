@@ -1,0 +1,6 @@
+/// blood-vlc: VLC-inspired multimedia player built in Blood.
+Package {
+    name: "blood_vlc"
+    version: "0.1.0"
+    caps: []
+}

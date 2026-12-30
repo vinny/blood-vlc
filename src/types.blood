@@ -1,0 +1,85 @@
+namespace blood_vlc
+
+/// High-level category of a media resource.
+@derive(Copy, Eq, Hash, Show)
+pub enum MediaKind {
+    Audio
+    Video
+    Unknown
+}
+
+/// Supported repeat modes for queue playback.
+@derive(Copy, Eq, Show)
+pub enum RepeatMode {
+    Off
+    One
+    All
+}
+
+/// Playback lifecycle states modeled by the player core.
+@derive(Copy, Eq, Show)
+pub enum PlaybackState {
+    Idle
+    Loading
+    Playing
+    Paused
+    Stopped
+    Ended
+    Error
+}
+
+/// Errors produced by media input, queue operations, or playback control.
+@derive(Eq, Show)
+pub enum PlayerError {
+    EmptyQueue
+    InvalidIndex(u64)
+    InvalidSource(str)
+    ReadOutOfBounds(u64, u64)
+    UnsupportedFormat(str)
+    InvalidState(str)
+    InvalidVolume(u32)
+    InvalidSpeed(u32)
+}
+
+/// Logical metadata entry for an item in the library or playback queue.
+@derive(Eq, Show)
+pub struct MediaItem {
+    pub id: u64
+    pub uri: str
+    pub title: str
+    pub artist: str
+    pub album: str
+    pub kind: MediaKind
+    pub duration_ms: u64
+    pub size_bytes: u64
+}
+
+/// Creates a minimal media item with optional metadata left empty.
+pub fn MediaItem.new(
+    id: u64,
+    move uri: str,
+    move title: str,
+    kind: MediaKind,
+    duration_ms: u64,
+    size_bytes: u64,
+) -> MediaItem {
+    MediaItem {
+        id,
+        uri,
+        title,
+        artist: "",
+        album: "",
+        kind,
+        duration_ms,
+        size_bytes,
+    }
+}
+
+/// Infers media kind from a lowercase file extension (without leading dot).
+pub fn MediaKind.from_extension(ext: str) -> MediaKind {
+    match ext {
+        "mp3" | "flac" | "wav" | "ogg" | "oga" | "opus" | "aac" | "m4a" | "alac" | "ac3" | "eac3" | "mp2" => .Audio
+        "mp4" | "mkv" | "webm" | "mov" | "avi" | "ts" | "m2ts" | "m4v" => .Video
+        _ => .Unknown
+    }
+}

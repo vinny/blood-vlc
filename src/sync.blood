@@ -1,0 +1,74 @@
+namespace blood_vlc
+
+/// Sync action recommended for a video frame compared against the master clock.
+@derive(Copy, Eq, Show)
+pub enum FrameDecision {
+    RenderNow
+    WaitNs(u64)
+    DropLate
+}
+
+/// Deterministic nanosecond media clock supporting pause, seek, and speed scaling.
+pub struct MediaClock {
+    pub position_ns: u64
+    pub running: bool
+    /// Playback rate as percentage (100 = 1.0x, 200 = 2.0x, 50 = 0.5x).
+    pub speed_percent: u32
+}
+
+/// Creates a stopped media clock at position 0 and 1.0x speed.
+pub fn MediaClock.new() -> MediaClock {
+    MediaClock {
+        position_ns: 0,
+        running: false,
+        speed_percent: 100,
+    }
+}
+
+/// Starts or resumes advancing the media clock.
+pub fn MediaClock.start(mut c: MediaClock) {
+    c.running = true
+}
+
+/// Pauses the media clock without altering its position.
+pub fn MediaClock.pause(mut c: MediaClock) {
+    c.running = false
+}
+
+/// Jumps the clock directly to `position_ns`.
+pub fn MediaClock.seek_ns(mut c: MediaClock, position_ns: u64) {
+    c.position_ns = position_ns
+}
+
+/// Advances the clock by `elapsed_ns` scaled by `speed_percent` when running.
+pub fn MediaClock.advance_ns(mut c: MediaClock, elapsed_ns: u64) -> u64 {
+    if c.running {
+        let delta = (elapsed_ns * c.speed_percent.to_u64()) / 100
+        c.position_ns += delta
+    }
+    c.position_ns
+}
+
+/// Decides whether a video frame with `pts_ns` should be rendered, delayed, or dropped.
+pub fn decide_video_frame(
+    pts_ns: u64,
+    clock_ns: u64,
+    early_threshold_ns: u64,
+    late_drop_threshold_ns: u64,
+) -> FrameDecision {
+    if pts_ns >= clock_ns {
+        let ahead = pts_ns - clock_ns
+        if ahead > early_threshold_ns {
+            .WaitNs(ahead)
+        } else {
+            .RenderNow
+        }
+    } else {
+        let behind = clock_ns - pts_ns
+        if behind > late_drop_threshold_ns {
+            .DropLate
+        } else {
+            .RenderNow
+        }
+    }
+}

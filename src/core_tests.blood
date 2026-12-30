@@ -1,0 +1,111 @@
+namespace blood_vlc
+
+test "media kind detects common audio and video extensions" {
+    assert MediaKind.from_extension("flac") == .Audio
+    assert MediaKind.from_extension("mp3") == .Audio
+    assert MediaKind.from_extension("opus") == .Audio
+    assert MediaKind.from_extension("mp4") == .Video
+    assert MediaKind.from_extension("mkv") == .Video
+    assert MediaKind.from_extension("webm") == .Video
+    assert MediaKind.from_extension("txt") == .Unknown
+}
+
+test "memory source reads sequentially, seeks, and checks bounds" {
+    let src = MemorySource.new([10, 20, 30, 40, 50])
+    assert src.size() == 5
+    assert !src.is_eof()
+
+    let first = src.read_next(2)?
+    assert first.len() == 2
+    assert first[0] == 10
+    assert first[1] == 20
+    assert src.position == 2
+
+    let clamped = src.seek(99)
+    assert clamped == 5
+    assert src.is_eof()
+
+    src.seek(3)
+    let tail = src.read_next(10)?
+    assert tail.len() == 2
+    assert tail[0] == 40
+    assert tail[1] == 50
+
+    match src.read_at(6, 1) {
+        .Err(.ReadOutOfBounds(offset, total)) => {
+            assert offset == 6
+            assert total == 5
+        }
+        _ => assert false
+    }
+}
+
+test "playlist navigates across repeat modes" {
+    let q = Playlist.new()
+    assert q.is_empty()
+    assert q.next() == .None
+
+    q.add(MediaItem.new(1, "content://a.flac", "Track A", .Audio, 120_000, 5_000_000))
+    q.add(MediaItem.new(2, "content://b.mp4", "Clip B", .Video, 60_000, 20_000_000))
+    assert q.len() == 2
+    assert q.current_index == .Some(0)
+
+    assert q.next() == .Some(1)
+    assert q.next() == .None
+
+    q.set_repeat(.All)
+    assert q.next() == .Some(0)
+    assert q.prev() == .Some(1)
+
+    q.set_repeat(.One)
+    assert q.next() == .Some(1)
+    assert q.prev() == .Some(1)
+}
+
+test "player state machine, volume boost, speed, and end transition" {
+    let p = Player.new()
+    assert p.state == .Idle
+    match p.play() {
+        .Err(.EmptyQueue) => {}
+        _ => assert false
+    }
+
+    p.queue.add(MediaItem.new(1, "content://song.flac", "Song", .Audio, 10_000, 4_000_000))
+    assert p.play()? == .Playing
+
+    assert p.set_volume(150)? == 150
+    assert p.effective_volume() == 150
+    assert p.toggle_mute()
+    assert p.effective_volume() == 0
+    assert !p.toggle_mute()
+
+    assert p.set_speed(200)? == 200
+    assert p.tick_ms(2_000) == .Playing
+    assert p.position_ms() == 4_000
+
+    assert p.pause()? == .Paused
+    assert p.tick_ms(5_000) == .Paused
+    assert p.position_ms() == 4_000
+
+    assert p.play()? == .Playing
+    assert p.tick_ms(4_000) == .Ended
+    assert p.position_ms() == 10_000
+
+    p.stop()
+    assert p.state == .Stopped
+    assert p.position_ms() == 0
+}
+
+test "video frame sync decision handles early, on-time, and late frames" {
+    let early = decide_video_frame(200_000_000, 100_000_000, 16_000_000, 40_000_000)
+    assert early == .WaitNs(100_000_000)
+
+    let on_time = decide_video_frame(110_000_000, 100_000_000, 16_000_000, 40_000_000)
+    assert on_time == .RenderNow
+
+    let slightly_late = decide_video_frame(80_000_000, 100_000_000, 16_000_000, 40_000_000)
+    assert slightly_late == .RenderNow
+
+    let too_late = decide_video_frame(40_000_000, 100_000_000, 16_000_000, 40_000_000)
+    assert too_late == .DropLate
+}

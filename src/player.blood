@@ -1,0 +1,117 @@
+namespace blood_vlc
+
+/// Playback speed bounds (percent: 25 = 0.25x, 400 = 4.0x).
+pub const MIN_SPEED_PERCENT: u32 = 25
+pub const MAX_SPEED_PERCENT: u32 = 400
+pub const MAX_VOLUME_PERCENT: u32 = 200
+
+/// Core playback state machine independent of UI, filesystem, or platform codecs.
+pub struct Player {
+    pub state: PlaybackState
+    pub queue: Playlist
+    pub clock: MediaClock
+    /// Volume percentage (`0..=200`, matching VLC-style boost above 100%).
+    pub volume: u32
+    pub muted: bool
+    pub duration_ms: u64
+}
+
+/// Creates a new idle player at 100% volume and 1.0x speed.
+pub fn Player.new() -> Player {
+    Player {
+        state: .Idle,
+        queue: Playlist.new(),
+        clock: MediaClock.new(),
+        volume: 100,
+        muted: false,
+        duration_ms: 0,
+    }
+}
+
+/// Returns current playback position in milliseconds.
+pub fn Player.position_ms(p: Player) -> u64 {
+    p.clock.position_ns / 1_000_000
+}
+
+/// Returns effective output volume (0 when muted).
+pub fn Player.effective_volume(p: Player) -> u32 {
+    if p.muted { 0 } else { p.volume }
+}
+
+/// Begins playing the active queue item, transitioning to `Playing`.
+pub fn Player.play(mut p: Player) -> Result<PlaybackState, PlayerError> {
+    let dur = match p.queue.current_duration_ms() {
+        .Some(d) => d
+        .None => return .Err(.EmptyQueue)
+    }
+    p.duration_ms = dur
+    p.state = .Playing
+    p.clock.start()
+    .Ok(p.state)
+}
+
+/// Pauses playback when currently playing.
+pub fn Player.pause(mut p: Player) -> Result<PlaybackState, PlayerError> {
+    if p.state != .Playing {
+        return .Err(.InvalidState("pause requires Playing state"))
+    }
+    p.state = .Paused
+    p.clock.pause()
+    .Ok(p.state)
+}
+
+/// Stops playback and resets the position to 0.
+pub fn Player.stop(mut p: Player) {
+    p.state = .Stopped
+    p.clock.pause()
+    p.clock.seek_ns(0)
+}
+
+/// Seeks playback to `position_ms`, clamped to `[0, duration_ms]` when duration is known.
+pub fn Player.seek_ms(mut p: Player, position_ms: u64) -> u64 {
+    let clamped = if p.duration_ms > 0 && position_ms > p.duration_ms {
+        p.duration_ms
+    } else {
+        position_ms
+    }
+    p.clock.seek_ns(clamped * 1_000_000)
+    clamped
+}
+
+/// Sets playback volume (`0..=200`).
+pub fn Player.set_volume(mut p: Player, volume: u32) -> Result<u32, PlayerError> {
+    if volume > MAX_VOLUME_PERCENT {
+        return .Err(.InvalidVolume(volume))
+    }
+    p.volume = volume
+    .Ok(volume)
+}
+
+/// Toggles mute state and returns the new value.
+pub fn Player.toggle_mute(mut p: Player) -> bool {
+    p.muted = !p.muted
+    p.muted
+}
+
+/// Sets playback speed in percent (`25..=400`, where 100 = 1.0x).
+pub fn Player.set_speed(mut p: Player, speed_percent: u32) -> Result<u32, PlayerError> {
+    if speed_percent < MIN_SPEED_PERCENT || speed_percent > MAX_SPEED_PERCENT {
+        return .Err(.InvalidSpeed(speed_percent))
+    }
+    p.clock.speed_percent = speed_percent
+    .Ok(speed_percent)
+}
+
+/// Advances playback by `elapsed_ms` and transitions to `Ended` when duration is reached.
+pub fn Player.tick_ms(mut p: Player, elapsed_ms: u64) -> PlaybackState {
+    if p.state != .Playing {
+        return p.state
+    }
+    p.clock.advance_ns(elapsed_ms * 1_000_000)
+    if p.duration_ms > 0 && p.position_ms() >= p.duration_ms {
+        p.clock.seek_ns(p.duration_ms * 1_000_000)
+        p.clock.pause()
+        p.state = .Ended
+    }
+    p.state
+}

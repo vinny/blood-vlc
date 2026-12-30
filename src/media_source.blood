@@ -1,0 +1,64 @@
+namespace blood_vlc
+
+/// Pure-Blood positioned media source backed by an in-memory buffer for tests
+/// and adapters. Android SAF integration (`blood_android_fs`) plugs into this
+/// contract via `read_at` / `size`.
+pub struct MemorySource {
+    pub bytes: Vec<u8>
+    pub position: u64
+}
+
+/// Wraps raw bytes as a seekable media source starting at offset 0.
+pub fn MemorySource.new(move bytes: Vec<u8>) -> MemorySource {
+    MemorySource {
+        bytes,
+        position: 0,
+    }
+}
+
+/// Returns total byte length of the source.
+pub fn MemorySource.size(s: MemorySource) -> u64 {
+    s.bytes.len()
+}
+
+/// Reads up to `max_len` bytes starting at `offset` without mutating `position`.
+pub fn MemorySource.read_at(
+    s: MemorySource,
+    offset: u64,
+    max_len: u64,
+) -> Result<Vec<u8>, PlayerError> {
+    let total = s.bytes.len()
+    if offset > total {
+        return .Err(.ReadOutOfBounds(offset, total))
+    }
+    let remaining = total - offset
+    let count = if max_len < remaining { max_len } else { remaining }
+    let out: Vec<u8> = []
+    for i in 0..count {
+        out.push(s.bytes[offset + i])
+    }
+    .Ok(move out)
+}
+
+/// Seeks the sequential cursor to `offset`, clamping within `[0, size]`.
+pub fn MemorySource.seek(mut s: MemorySource, offset: u64) -> u64 {
+    let total = s.bytes.len()
+    let clamped = if offset > total { total } else { offset }
+    s.position = clamped
+    clamped
+}
+
+/// Reads up to `max_len` bytes from the current cursor and advances it.
+pub fn MemorySource.read_next(
+    mut s: MemorySource,
+    max_len: u64,
+) -> Result<Vec<u8>, PlayerError> {
+    let chunk = s.read_at(s.position, max_len)?
+    s.position += chunk.len()
+    .Ok(move chunk)
+}
+
+/// Returns true when the sequential cursor has reached the end of the source.
+pub fn MemorySource.is_eof(s: MemorySource) -> bool {
+    s.position >= s.bytes.len()
+}
