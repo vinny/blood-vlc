@@ -103,11 +103,36 @@ static void *video_loop(void *arg) {
         if (vcodec != NULL) {
             if (AMediaCodec_configure(vcodec, vfmt, g_vid_window, NULL, 0) == AMEDIA_OK &&
                 AMediaCodec_start(vcodec) == AMEDIA_OK) {
-                __android_log_print(ANDROID_LOG_INFO, TAG, "Video decoder started: %s (%dx%d)",
+                __android_log_print(ANDROID_LOG_INFO, TAG, "Video decoder started (default): %s (%dx%d)",
                     vmime, (int)g_vid_width, (int)g_vid_height);
             } else {
+                __android_log_print(ANDROID_LOG_WARN, TAG, "Default video decoder failed for %s (%dx%d), trying software fallback",
+                    vmime, (int)g_vid_width, (int)g_vid_height);
                 AMediaCodec_delete(vcodec);
                 vcodec = NULL;
+            }
+        }
+        if (vcodec == NULL) {
+            const char *sw_name = NULL;
+            if (strcmp(vmime, "video/avc") == 0) sw_name = "c2.android.avc.decoder";
+            else if (strcmp(vmime, "video/hevc") == 0) sw_name = "c2.android.hevc.decoder";
+            else if (strcmp(vmime, "video/x-vnd.on2.vp9") == 0) sw_name = "c2.android.vp9.decoder";
+            else if (strcmp(vmime, "video/x-vnd.on2.vp8") == 0) sw_name = "c2.android.vp8.decoder";
+            else if (strcmp(vmime, "video/av01") == 0) sw_name = "c2.android.av1.decoder";
+            if (sw_name != NULL) {
+                vcodec = AMediaCodec_createCodecByName(sw_name);
+                if (vcodec != NULL) {
+                    if (AMediaCodec_configure(vcodec, vfmt, g_vid_window, NULL, 0) == AMEDIA_OK &&
+                        AMediaCodec_start(vcodec) == AMEDIA_OK) {
+                        __android_log_print(ANDROID_LOG_INFO, TAG, "Video decoder started (software %s): %s (%dx%d)",
+                            sw_name, vmime, (int)g_vid_width, (int)g_vid_height);
+                    } else {
+                        __android_log_print(ANDROID_LOG_ERROR, TAG, "Software fallback %s also failed for %s (%dx%d)",
+                            sw_name, vmime, (int)g_vid_width, (int)g_vid_height);
+                        AMediaCodec_delete(vcodec);
+                        vcodec = NULL;
+                    }
+                }
             }
         }
     }
