@@ -2,6 +2,8 @@
 
 A VLC-inspired multimedia player built in the [Blood](https://blood-lang.org/) programming language, designed around a pure-Blood core (`caps: []`) with planned reuse of ecosystem packages and Android native platform bridges (`blood-android-fs`, `blooding`, `blood-iconify`, `ui.android`, `AAudio`, and `AMediaCodec`).
 
+> **Note:** This is a personal hobby and learning project. It is under active experimentation and contains known bugs and rough edges.
+
 ## Overview
 
 `blood-vlc` separates platform-independent playback logic from UI, storage, and hardware codecs:
@@ -76,6 +78,8 @@ _\* On `sdk_gphone64_x86_64`, `blood-vlc` runs under ARM64 translation, and VLC 
 _\* On `moto g85 5G`, the default HW decoder rejected 3840×2160 `video/avc`, so `blood-vlc` automatically fell back to `c2.android.avc.decoder` in 72 ms and played cleanly._
 
 ## Credits & Inspiration
+
+This project was created with the assistance of AI tools for architecture exploration, coding, debugging, and documentation.
 
 `blood-vlc` is deeply inspired by **[VLC media player](https://www.videolan.org/vlc/)** and the **[VideoLAN](https://www.videolan.org/)** open-source community:
 
