@@ -30,7 +30,16 @@ blood test
 | Environment | Model | Android / API | ABIs | CPU Cores | RAM (Total / Avail) | Screen |
 |---|---|---|---|---|---|---|
 | **Emulator** | `sdk_gphone64_x86_64` | Android 17 (API 37) | `x86_64, arm64-v8a` | 6 | 3.82 GB / 2.14 GB | 1080×2400 @ 420 dpi |
-| **Physical Device** | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ |
+| **Physical Device** | `motorola moto g85 5G` | Android 16 (API 36) | `arm64-v8a` | 8 | 7.24 GB / 2.37 GB | 1080×2400 @ 400 dpi |
+
+### Baseline Measurements (Physical Device `moto g85 5G`, native `arm64-v8a`, idle)
+
+| Metric | `blood-vlc` (`0.1.0`, `arm64-v8a`) | VLC (`3.7.3 Beta 1`, `MainActivity`) |
+|---|---|---|
+| Cold start (`am start -W`, 2 runs) | **349 ms / 281 ms** (avg **315 ms**) | **402 ms / 328 ms** (avg **365 ms**) |
+| Idle RAM (`TOTAL PSS`) | **74.9 MB** (76,693 KB) | **136.4 MB** (139,689 KB) |
+| Idle RSS (`TOTAL RSS`) | **165.5 MB** (169,500 KB) | **248.9 MB** (254,864 KB) |
+| Idle Native Heap | **7.4 MB** (7,604 KB) | **20.3 MB** (20,772 KB) |
 
 ### Baseline Measurements (Emulator `sdk_gphone64_x86_64`, idle)
 
