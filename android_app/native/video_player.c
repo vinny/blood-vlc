@@ -196,44 +196,49 @@ static void *video_loop(void *arg) {
         bloodvlc_aaudio_set_paused(false);
 
         if (!saw_input_eos) {
-            int track_idx = AMediaExtractor_getSampleTrackIndex(ex);
-            if (track_idx < 0) {
-                saw_input_eos = true;
-                if (vcodec != NULL) {
-                    ssize_t idx = AMediaCodec_dequeueInputBuffer(vcodec, 2000);
-                    if (idx >= 0) AMediaCodec_queueInputBuffer(vcodec, (size_t)idx, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
+            for (int burst = 0; burst < 4 && !saw_input_eos; burst++) {
+                int track_idx = AMediaExtractor_getSampleTrackIndex(ex);
+                if (track_idx < 0) {
+                    saw_input_eos = true;
+                    if (vcodec != NULL) {
+                        ssize_t idx = AMediaCodec_dequeueInputBuffer(vcodec, 0);
+                        if (idx >= 0) AMediaCodec_queueInputBuffer(vcodec, (size_t)idx, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
+                    }
+                    if (acodec != NULL) {
+                        ssize_t idx = AMediaCodec_dequeueInputBuffer(acodec, 0);
+                        if (idx >= 0) AMediaCodec_queueInputBuffer(acodec, (size_t)idx, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
+                    }
+                    break;
                 }
-                if (acodec != NULL) {
-                    ssize_t idx = AMediaCodec_dequeueInputBuffer(acodec, 2000);
-                    if (idx >= 0) AMediaCodec_queueInputBuffer(acodec, (size_t)idx, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
-                }
-            } else {
                 AMediaCodec *target = (track_idx == video_track) ? vcodec : ((track_idx == audio_track) ? acodec : NULL);
                 if (target == NULL) {
                     AMediaExtractor_advance(ex);
-                } else {
-                    ssize_t in_idx = AMediaCodec_dequeueInputBuffer(target, 2000);
-                    if (in_idx >= 0) {
-                        size_t buf_size = 0;
-                        uint8_t *buf = AMediaCodec_getInputBuffer(target, (size_t)in_idx, &buf_size);
-                        ssize_t sample_size = AMediaExtractor_readSampleData(ex, buf, buf_size);
-                        if (sample_size < 0) {
-                            AMediaCodec_queueInputBuffer(target, (size_t)in_idx, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
-                            saw_input_eos = true;
-                        } else {
-                            int64_t pts = AMediaExtractor_getSampleTime(ex);
-                            AMediaCodec_queueInputBuffer(target, (size_t)in_idx, 0, (size_t)sample_size, (uint64_t)(pts < 0 ? 0 : pts), 0);
-                            AMediaExtractor_advance(ex);
-                        }
-                    }
+                    continue;
                 }
+                ssize_t in_idx = AMediaCodec_dequeueInputBuffer(target, 0);
+                if (in_idx < 0) {
+                    break;
+                }
+                size_t buf_size = 0;
+                uint8_t *buf = AMediaCodec_getInputBuffer(target, (size_t)in_idx, &buf_size);
+                ssize_t sample_size = AMediaExtractor_readSampleData(ex, buf, buf_size);
+                if (sample_size < 0) {
+                    AMediaCodec_queueInputBuffer(target, (size_t)in_idx, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
+                    saw_input_eos = true;
+                    break;
+                }
+                int64_t pts = AMediaExtractor_getSampleTime(ex);
+                AMediaCodec_queueInputBuffer(target, (size_t)in_idx, 0, (size_t)sample_size, (uint64_t)(pts < 0 ? 0 : pts), 0);
+                AMediaExtractor_advance(ex);
             }
         }
 
+        bool did_work = false;
         if (vcodec != NULL && !v_eos) {
             AMediaCodecBufferInfo info;
-            ssize_t out_idx = AMediaCodec_dequeueOutputBuffer(vcodec, &info, 2000);
+            ssize_t out_idx = AMediaCodec_dequeueOutputBuffer(vcodec, &info, 0);
             if (out_idx >= 0) {
+                did_work = true;
                 if (info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM) {
                     v_eos = true;
                 }
@@ -245,10 +250,10 @@ static void *video_loop(void *arg) {
                     }
                     int64_t target_wall = clock_origin_us + (info.presentationTimeUs - pts_origin_us);
                     int64_t diff_us = target_wall - now_us();
-                    if (diff_us > 5000 && diff_us < 200000) {
-                        usleep((useconds_t)diff_us);
+                    if (diff_us > 1500 && diff_us < 100000) {
+                        usleep((useconds_t)(diff_us > 8000 ? 8000 : diff_us));
                     }
-                    if (diff_us < -60000) {
+                    if (diff_us < -100000) {
                         render = false;
                         g_vid_frames_dropped++;
                     } else {
@@ -261,9 +266,11 @@ static void *video_loop(void *arg) {
         }
 
         if (acodec != NULL && !a_eos) {
-            AMediaCodecBufferInfo info;
-            ssize_t out_idx = AMediaCodec_dequeueOutputBuffer(acodec, &info, 2000);
-            if (out_idx >= 0) {
+            for (int aburst = 0; aburst < 4 && !a_eos; aburst++) {
+                AMediaCodecBufferInfo info;
+                ssize_t out_idx = AMediaCodec_dequeueOutputBuffer(acodec, &info, 0);
+                if (out_idx < 0) break;
+                did_work = true;
                 if (info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM) {
                     a_eos = true;
                 }
@@ -289,6 +296,9 @@ static void *video_loop(void *arg) {
                 }
                 AMediaCodec_releaseOutputBuffer(acodec, (size_t)out_idx, false);
             }
+        }
+        if (!did_work) {
+            usleep(1000);
         }
     }
 
@@ -343,4 +353,6 @@ int64_t bloodvlc_media_position_ms(void) { return g_vid_pos_us / 1000LL; }
 int64_t bloodvlc_media_duration_ms(void) { return g_vid_dur_us / 1000LL; }
 int64_t bloodvlc_media_frames_rendered(void) { return g_vid_frames_rendered; }
 int64_t bloodvlc_media_frames_dropped(void) { return g_vid_frames_dropped; }
+int32_t bloodvlc_media_video_width(void) { return g_vid_width; }
+int32_t bloodvlc_media_video_height(void) { return g_vid_height; }
 bool bloodvlc_media_is_playing(void) { return g_vid_running && !g_vid_paused; }

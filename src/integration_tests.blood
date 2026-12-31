@@ -15,14 +15,14 @@ test "vtt_srt integration parses SRT and WebVTT tracks" {
     }
 }
 
-test "blooding_core theme adapter returns VLC accent and distinct mode backgrounds" {
+test "blooding_core theme adapter uses native Blooding palette across modes" {
     let light_bg = theme_bg_hex(0)
     let dark_bg = theme_bg_hex(1)
     let oled_bg = theme_bg_hex(2)
     assert light_bg != dark_bg
-    assert theme_accent_hex(0) == VLC_ACCENT_HEX
-    assert theme_accent_hex(1) == VLC_ACCENT_HEX
-    assert theme_accent_hex(2) == VLC_ACCENT_HEX
+    assert theme_accent_hex(1) != 0xFF8800
     assert theme_text_hex(1) != dark_bg
+    assert theme_text_secondary_hex(1) != theme_text_hex(1)
+    assert theme_border_hex(1) != dark_bg
     assert oled_bg <= dark_bg
 }

@@ -84,7 +84,7 @@ int32_t bloodvlc_aaudio_write(const float *samples, int32_t frames) {
         }
     }
     aaudio_result_t written = AAudioStream_write(
-        g_audio.stream, to_write, frames, 500000000LL /* 500 ms */);
+        g_audio.stream, to_write, frames, 15000000LL /* 15 ms */);
     if (scaled != NULL) {
         free(scaled);
     }

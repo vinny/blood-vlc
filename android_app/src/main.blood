@@ -17,10 +17,22 @@ pub fn palette_surface(mode_id: i32) -> u32 {
     blood_vlc.theme_surface_hex(mode_id)
 }
 
-/// Returns packed 0xRRGGBB VLC-inspired accent color from `blooding_core`.
+/// Returns packed 0xRRGGBB VLC-free Blooding native accent color from `blooding_core`.
 @export("bloodvlc_palette_accent")
 pub fn palette_accent(mode_id: i32) -> u32 {
     blood_vlc.theme_accent_hex(mode_id)
+}
+
+/// Returns packed 0xRRGGBB secondary text color from `blooding_core`.
+@export("bloodvlc_palette_text_secondary")
+pub fn palette_text_secondary(mode_id: i32) -> u32 {
+    blood_vlc.theme_text_secondary_hex(mode_id)
+}
+
+/// Returns packed 0xRRGGBB border color from `blooding_core`.
+@export("bloodvlc_palette_border")
+pub fn palette_border(mode_id: i32) -> u32 {
+    blood_vlc.theme_border_hex(mode_id)
 }
 
 /// Returns packed 0xRRGGBB primary text color (0=Light, 1=Dark, 2=OLED) from `blooding_core`.

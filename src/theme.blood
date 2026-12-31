@@ -1,6 +1,6 @@
 namespace blood_vlc
 
-/// Theme modes exposed to the player UI (mapped onto `blooding_core.Theme`).
+/// Theme modes exposed to the player UI (mapped directly onto `blooding_core.Theme`).
 @derive(Copy, Eq, Show)
 pub enum VlcThemeMode {
     Light
@@ -8,17 +8,13 @@ pub enum VlcThemeMode {
     Oled
 }
 
-/// VLC-inspired primary accent color (orange).
-pub const VLC_ACCENT_HEX: u32 = 0xFF8800
-
-/// Builds a `blooding_core.Theme` customized with the blood-vlc accent color.
+/// Builds a native `blooding_core.Theme` using Blooding's own brand palette and tokens.
 pub fn vlc_theme(mode: VlcThemeMode) -> blooding_core.Theme {
-    let base = match mode {
+    match mode {
         .Light => blooding_core.Theme.blooding_light()
         .Dark => blooding_core.Theme.blooding_dark()
         .Oled => blooding_core.Theme.blooding_high_contrast()
     }
-    base.with_accent(blooding_core.Rgb.from_hex(VLC_ACCENT_HEX))
 }
 
 /// Maps an integer mode id (0=Light, 1=Dark, 2=OLED) to `VlcThemeMode`.
@@ -40,7 +36,17 @@ pub fn theme_surface_hex(mode_id: i32) -> u32 {
     vlc_theme(VlcThemeMode.from_id(mode_id)).colors.surface.to_hex()
 }
 
-/// Returns the accent color (`0xRRGGBB`) for `mode_id`.
+/// Returns the subtle surface color (`0xRRGGBB`) for `mode_id`.
+pub fn theme_surface_subtle_hex(mode_id: i32) -> u32 {
+    vlc_theme(VlcThemeMode.from_id(mode_id)).colors.surface_subtle.to_hex()
+}
+
+/// Returns the border color (`0xRRGGBB`) for `mode_id`.
+pub fn theme_border_hex(mode_id: i32) -> u32 {
+    vlc_theme(VlcThemeMode.from_id(mode_id)).colors.border.to_hex()
+}
+
+/// Returns the Blooding native accent color (`0xRRGGBB`) for `mode_id`.
 pub fn theme_accent_hex(mode_id: i32) -> u32 {
     vlc_theme(VlcThemeMode.from_id(mode_id)).colors.accent.to_hex()
 }
@@ -48,4 +54,9 @@ pub fn theme_accent_hex(mode_id: i32) -> u32 {
 /// Returns the primary text color (`0xRRGGBB`) for `mode_id`.
 pub fn theme_text_hex(mode_id: i32) -> u32 {
     vlc_theme(VlcThemeMode.from_id(mode_id)).colors.text_primary.to_hex()
+}
+
+/// Returns the secondary text color (`0xRRGGBB`) for `mode_id`.
+pub fn theme_text_secondary_hex(mode_id: i32) -> u32 {
+    vlc_theme(VlcThemeMode.from_id(mode_id)).colors.text_secondary.to_hex()
 }

@@ -10,6 +10,8 @@ extern uint32_t bloodvlc_palette_bg(int32_t mode_id);
 extern uint32_t bloodvlc_palette_surface(int32_t mode_id);
 extern uint32_t bloodvlc_palette_accent(int32_t mode_id);
 extern uint32_t bloodvlc_palette_text(int32_t mode_id);
+extern uint32_t bloodvlc_palette_text_secondary(int32_t mode_id);
+extern uint32_t bloodvlc_palette_border(int32_t mode_id);
 extern uint32_t bloodvlc_default_volume(void);
 extern int32_t bloodvlc_core_probe_kind(int32_t code);
 
@@ -21,6 +23,8 @@ extern int64_t bloodvlc_media_position_ms(void);
 extern int64_t bloodvlc_media_duration_ms(void);
 extern int64_t bloodvlc_media_frames_rendered(void);
 extern int64_t bloodvlc_media_frames_dropped(void);
+extern int32_t bloodvlc_media_video_width(void);
+extern int32_t bloodvlc_media_video_height(void);
 extern bool bloodvlc_media_is_playing(void);
 extern void bloodvlc_aaudio_set_volume(int32_t volume_percent);
 
@@ -70,6 +74,18 @@ static jint j_palette_accent(JNIEnv *env, jclass cls, jint mode_id) {
 static jint j_palette_text(JNIEnv *env, jclass cls, jint mode_id) {
     (void)env; (void)cls; return (jint)bloodvlc_palette_text((int32_t)mode_id);
 }
+static jint j_palette_text_secondary(JNIEnv *env, jclass cls, jint mode_id) {
+    (void)env; (void)cls; return (jint)bloodvlc_palette_text_secondary((int32_t)mode_id);
+}
+static jint j_palette_border(JNIEnv *env, jclass cls, jint mode_id) {
+    (void)env; (void)cls; return (jint)bloodvlc_palette_border((int32_t)mode_id);
+}
+static jint j_video_width(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return (jint)bloodvlc_media_video_width();
+}
+static jint j_video_height(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return (jint)bloodvlc_media_video_height();
+}
 static jint j_default_volume(JNIEnv *env, jclass cls) {
     (void)env; (void)cls; return (jint)bloodvlc_default_volume();
 }
@@ -112,6 +128,10 @@ static const JNINativeMethod kBloodVlcMethods[] = {
     { "nativePaletteSurface", "(I)I", (void *)j_palette_surface },
     { "nativePaletteAccent", "(I)I", (void *)j_palette_accent },
     { "nativePaletteText", "(I)I", (void *)j_palette_text },
+    { "nativePaletteTextSecondary", "(I)I", (void *)j_palette_text_secondary },
+    { "nativePaletteBorder", "(I)I", (void *)j_palette_border },
+    { "nativeMediaVideoWidth", "()I", (void *)j_video_width },
+    { "nativeMediaVideoHeight", "()I", (void *)j_video_height },
     { "nativeDefaultVolume", "()I", (void *)j_default_volume },
     { "nativeProbeKind", "(I)I", (void *)j_probe_kind },
     { "nativeMediaStartFd", "(IJLandroid/view/Surface;)Z", (void *)j_media_start_fd },

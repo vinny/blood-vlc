@@ -24,6 +24,8 @@ Package {
             "bloodvlc_palette_surface",
             "bloodvlc_palette_accent",
             "bloodvlc_palette_text",
+            "bloodvlc_palette_text_secondary",
+            "bloodvlc_palette_border",
             "bloodvlc_default_volume",
             "bloodvlc_core_probe_kind",
             "bloodvlc_bridge_anchor",

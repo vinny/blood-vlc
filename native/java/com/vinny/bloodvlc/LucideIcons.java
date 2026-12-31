@@ -24,6 +24,7 @@ public final class LucideIcons {
     public static final int FILM = 8;
     public static final int LIST = 9;
     public static final int SETTINGS = 10;
+    public static final int MAXIMIZE = 11;
 
     private LucideIcons() { }
 
@@ -125,6 +126,15 @@ public final class LucideIcons {
                     canvas.drawCircle(12f, 12f, 3.2f, stroke);
                     canvas.drawCircle(12f, 12f, 7.5f, stroke);
                     break;
+                case MAXIMIZE: {
+                    Path p = new Path();
+                    p.moveTo(4f, 9f); p.lineTo(4f, 4f); p.lineTo(9f, 4f);
+                    p.moveTo(15f, 4f); p.lineTo(20f, 4f); p.lineTo(20f, 9f);
+                    p.moveTo(20f, 15f); p.lineTo(20f, 20f); p.lineTo(15f, 20f);
+                    p.moveTo(9f, 20f); p.lineTo(4f, 20f); p.lineTo(4f, 15f);
+                    canvas.drawPath(p, stroke);
+                    break;
+                }
             }
             canvas.restore();
         }

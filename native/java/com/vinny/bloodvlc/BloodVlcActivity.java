@@ -2,12 +2,15 @@ package com.vinny.bloodvlc;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -20,6 +23,8 @@ import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -37,8 +42,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * blood-vlc Android UI powered by blooding_core tokens, Lucide vector icons,
- * AAudio/AMediaCodec playback, synchronized SRT/VTT subtitles, and SQLite library.
+ * Minimalist blood-vlc Android player styled with native blooding_core tokens,
+ * Lucide vector icons, AAudio/AMediaCodec playback, per-video SRT/VTT subtitles,
+ * landscape fullscreen toggle, and SQLite library persistence.
  */
 public class BloodVlcActivity extends Activity {
     private static final String TAG = "blood-vlc";
@@ -53,6 +59,8 @@ public class BloodVlcActivity extends Activity {
     private static native int nativePaletteSurface(int modeId);
     private static native int nativePaletteAccent(int modeId);
     private static native int nativePaletteText(int modeId);
+    private static native int nativePaletteTextSecondary(int modeId);
+    private static native int nativePaletteBorder(int modeId);
     private static native int nativeDefaultVolume();
     private static native int nativeProbeKind(int code);
 
@@ -64,6 +72,8 @@ public class BloodVlcActivity extends Activity {
     private static native long nativeMediaDurationMs();
     private static native long nativeMediaFramesRendered();
     private static native long nativeMediaFramesDropped();
+    private static native int nativeMediaVideoWidth();
+    private static native int nativeMediaVideoHeight();
     private static native boolean nativeMediaIsPlaying();
     private static native void nativeSetVolume(int volumePercent);
 
@@ -79,11 +89,15 @@ public class BloodVlcActivity extends Activity {
     }
 
     private MediaDb mediaDb;
-    private int themeMode = 1; // 0=Light, 1=Dark, 2=OLED
+    private int themeMode = 1; // 0=Light, 1=Dark, 2=OLED (native blooding_core)
     private int activeTab = 0; // 0=Player, 1=Library, 2=Playlists, 3=Settings
     private boolean paused = false;
     private boolean seeking = false;
+    private boolean fullscreen = false;
+    private boolean controlsVisible = true;
     private boolean subtitlesEnabled = true;
+    private int lastVideoW = 0;
+    private int lastVideoH = 0;
     private Surface activeSurface = null;
     private ParcelFileDescriptor activePfd = null;
     private Uri pendingUri = null;
@@ -93,16 +107,17 @@ public class BloodVlcActivity extends Activity {
     private LinearLayout root;
     private FrameLayout contentHost;
     private LinearLayout playerPage;
+    private FrameLayout viewport;
     private ScrollView libraryPage;
     private ScrollView playlistsPage;
     private ScrollView settingsPage;
     private LinearLayout libraryList;
     private LinearLayout playlistsList;
     private LinearLayout navBar;
+    private View navDivider;
 
     private SurfaceView surfaceView;
     private TextView subtitleOverlay;
-    private TextView titleView;
     private TextView mediaTitleView;
     private TextView timeCurrentView;
     private TextView timeTotalView;
@@ -113,8 +128,9 @@ public class BloodVlcActivity extends Activity {
     private SeekBar seekBar;
     private SeekBar volBar;
     private ImageButton playPauseBtn;
-    private ImageButton[] navButtons = new ImageButton[4];
-    private TextView[] navLabels = new TextView[4];
+    private ImageButton fsBtn;
+    private final ImageButton[] navButtons = new ImageButton[4];
+    private final TextView[] navLabels = new TextView[4];
     private LinearLayout controlCard;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -125,15 +141,22 @@ public class BloodVlcActivity extends Activity {
             long dur = nativeMediaDurationMs();
             long rendered = nativeMediaFramesRendered();
             long dropped = nativeMediaFramesDropped();
+            int vw = nativeMediaVideoWidth();
+            int vh = nativeMediaVideoHeight();
+            if (vw > 0 && vh > 0 && (vw != lastVideoW || vh != lastVideoH)) {
+                lastVideoW = vw;
+                lastVideoH = vh;
+                updateSurfaceAspect(vw, vh);
+            }
             timeCurrentView.setText(formatMs(pos));
             timeTotalView.setText(formatMs(dur));
             statsView.setText("Rendered: " + rendered + " · Dropped: " + dropped
-                    + " · Cues loaded: " + cues.size());
+                    + " · " + vw + "x" + vh + " · Cues: " + cues.size());
             if (dur > 0 && !seeking) {
                 seekBar.setProgress((int) Math.min(1000L, (pos * 1000L) / dur));
             }
             updateSubtitleOverlay(pos);
-            handler.postDelayed(this, 180);
+            handler.postDelayed(this, 200);
         }
     };
 
@@ -153,19 +176,28 @@ public class BloodVlcActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        // Top app bar
-        LinearLayout topBar = new LinearLayout(this);
-        topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(dp(20), dp(42), dp(20), dp(12));
-
-        titleView = new TextView(this);
-        titleView.setText("blood-vlc");
-        titleView.setTextSize(22);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        topBar.addView(titleView, tp);
-        root.addView(topBar);
+        // Respect Android system status/navigation bars so nothing overlaps them.
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                if (fullscreen) {
+                    v.setPadding(0, 0, 0, 0);
+                } else {
+                    v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                }
+            } else {
+                if (fullscreen) {
+                    v.setPadding(0, 0, 0, 0);
+                } else {
+                    v.setPadding(
+                            insets.getSystemWindowInsetLeft(),
+                            insets.getSystemWindowInsetTop(),
+                            insets.getSystemWindowInsetRight(),
+                            insets.getSystemWindowInsetBottom());
+                }
+            }
+            return insets;
+        });
 
         contentHost = new FrameLayout(this);
         root.addView(contentHost, new LinearLayout.LayoutParams(
@@ -187,13 +219,21 @@ public class BloodVlcActivity extends Activity {
     private void buildPlayerPage() {
         playerPage = new LinearLayout(this);
         playerPage.setOrientation(LinearLayout.VERTICAL);
-        playerPage.setPadding(dp(16), dp(4), dp(16), dp(12));
 
-        FrameLayout viewport = new FrameLayout(this);
+        viewport = new FrameLayout(this);
         viewport.setBackgroundColor(Color.BLACK);
+        viewport.setOnClickListener(v -> {
+            if (fullscreen) {
+                controlsVisible = !controlsVisible;
+                controlCard.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
+            }
+        });
+
         surfaceView = new SurfaceView(this);
-        viewport.addView(surfaceView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        FrameLayout.LayoutParams svlp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        svlp.gravity = Gravity.CENTER;
+        viewport.addView(surfaceView, svlp);
         surfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override public void surfaceCreated(SurfaceHolder h) {
                 activeSurface = h.getSurface();
@@ -203,7 +243,10 @@ public class BloodVlcActivity extends Activity {
                     playUri(u);
                 }
             }
-            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int ht) { activeSurface = h.getSurface(); }
+            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int ht) {
+                activeSurface = h.getSurface();
+                if (lastVideoW > 0 && lastVideoH > 0) updateSurfaceAspect(lastVideoW, lastVideoH);
+            }
             @Override public void surfaceDestroyed(SurfaceHolder h) { activeSurface = null; }
         });
 
@@ -214,39 +257,50 @@ public class BloodVlcActivity extends Activity {
         subtitleOverlay.setPadding(dp(12), dp(6), dp(12), dp(6));
         GradientDrawable subBg = new GradientDrawable();
         subBg.setColor(0xB8000000);
-        subBg.setCornerRadius(dp(8));
+        subBg.setCornerRadius(dp(6));
         subtitleOverlay.setBackground(subBg);
         subtitleOverlay.setVisibility(View.GONE);
         FrameLayout.LayoutParams subLp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         subLp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        subLp.bottomMargin = dp(14);
+        subLp.bottomMargin = dp(12);
         subLp.leftMargin = dp(16);
         subLp.rightMargin = dp(16);
         viewport.addView(subtitleOverlay, subLp);
+
+        viewport.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (lastVideoW > 0 && lastVideoH > 0) updateSurfaceAspect(lastVideoW, lastVideoH);
+        });
 
         playerPage.addView(viewport, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         controlCard = new LinearLayout(this);
         controlCard.setOrientation(LinearLayout.VERTICAL);
-        controlCard.setPadding(dp(18), dp(16), dp(18), dp(16));
+        controlCard.setPadding(dp(16), dp(14), dp(16), dp(12));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cardLp.topMargin = dp(14);
+        cardLp.setMargins(dp(12), dp(10), dp(12), dp(10));
 
+        // Title + fullscreen rotate toggle row
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         mediaTitleView = new TextView(this);
         mediaTitleView.setText("No media selected");
-        mediaTitleView.setTextSize(15);
+        mediaTitleView.setTextSize(14);
         mediaTitleView.setTypeface(Typeface.DEFAULT_BOLD);
         mediaTitleView.setSingleLine(true);
-        controlCard.addView(mediaTitleView);
+        titleRow.addView(mediaTitleView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        fsBtn = makeRoundIconBtn(LucideIcons.MAXIMIZE, 34, false, v -> toggleFullscreen());
+        titleRow.addView(fsBtn);
+        controlCard.addView(titleRow);
 
         seekBar = new SeekBar(this);
         seekBar.setMax(1000);
         LinearLayout.LayoutParams sblp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        sblp.topMargin = dp(10);
+        sblp.topMargin = dp(6);
         seekBar.setLayoutParams(sblp);
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int p, boolean fromUser) { }
@@ -263,38 +317,38 @@ public class BloodVlcActivity extends Activity {
         times.setOrientation(LinearLayout.HORIZONTAL);
         timeCurrentView = new TextView(this);
         timeCurrentView.setText("00:00");
-        timeCurrentView.setTextSize(12);
+        timeCurrentView.setTextSize(11);
         timeTotalView = new TextView(this);
         timeTotalView.setText("00:00");
-        timeTotalView.setTextSize(12);
+        timeTotalView.setTextSize(11);
         timeTotalView.setGravity(Gravity.END);
         times.addView(timeCurrentView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         times.addView(timeTotalView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         controlCard.addView(times);
 
-        // Centered transport controls
+        // Centered minimalist transport controls
         LinearLayout transport = new LinearLayout(this);
         transport.setOrientation(LinearLayout.HORIZONTAL);
         transport.setGravity(Gravity.CENTER);
-        transport.setPadding(0, dp(12), 0, dp(10));
+        transport.setPadding(0, dp(10), 0, dp(6));
 
-        ImageButton openBtn = makeRoundIconBtn(LucideIcons.FOLDER, 44, false, v -> openMediaPicker());
-        ImageButton rewBtn = makeRoundIconBtn(LucideIcons.REWIND, 44, false, v -> {
+        ImageButton openBtn = makeRoundIconBtn(LucideIcons.FOLDER, 42, false, v -> openMediaPicker());
+        ImageButton rewBtn = makeRoundIconBtn(LucideIcons.REWIND, 42, false, v -> {
             long p = Math.max(0L, nativeMediaPositionMs() - 10_000L);
             nativeMediaSeekMs(p);
         });
-        playPauseBtn = makeRoundIconBtn(LucideIcons.PAUSE, 58, true, v -> {
+        playPauseBtn = makeRoundIconBtn(LucideIcons.PAUSE, 54, true, v -> {
             paused = !paused;
             nativeMediaSetPaused(paused);
             updatePlayPauseIcon();
         });
-        ImageButton fwdBtn = makeRoundIconBtn(LucideIcons.FORWARD, 44, false, v -> {
+        ImageButton fwdBtn = makeRoundIconBtn(LucideIcons.FORWARD, 42, false, v -> {
             long dur = nativeMediaDurationMs();
             long target = nativeMediaPositionMs() + 10_000L;
             if (dur > 0 && target > dur) target = dur;
             nativeMediaSeekMs(target);
         });
-        ImageButton subBtn = makeRoundIconBtn(LucideIcons.SUBTITLE, 44, false, v -> openSubtitlePicker());
+        ImageButton subBtn = makeRoundIconBtn(LucideIcons.SUBTITLE, 42, false, v -> openSubtitlePicker());
         transport.addView(openBtn);
         transport.addView(rewBtn);
         transport.addView(playPauseBtn);
@@ -306,7 +360,7 @@ public class BloodVlcActivity extends Activity {
         LinearLayout volRow = new LinearLayout(this);
         volRow.setOrientation(LinearLayout.HORIZONTAL);
         volRow.setGravity(Gravity.CENTER_VERTICAL);
-        ImageButton stopMini = makeRoundIconBtn(LucideIcons.STOP, 36, false, v -> {
+        ImageButton stopMini = makeRoundIconBtn(LucideIcons.STOP, 34, false, v -> {
             if (currentUri != null) mediaDb.saveResume(currentUri, nativeMediaPositionMs());
             nativeMediaStop();
             paused = false;
@@ -320,8 +374,8 @@ public class BloodVlcActivity extends Activity {
         volBar.setProgress(nativeDefaultVolume());
         volLabel = new TextView(this);
         volLabel.setText(nativeDefaultVolume() + "%");
-        volLabel.setTextSize(12);
-        volLabel.setMinimumWidth(dp(44));
+        volLabel.setTextSize(11);
+        volLabel.setMinimumWidth(dp(42));
         volLabel.setGravity(Gravity.END);
         volBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int p, boolean u) {
@@ -339,11 +393,60 @@ public class BloodVlcActivity extends Activity {
         contentHost.addView(playerPage);
     }
 
+    private void updateSurfaceAspect(int vw, int vh) {
+        int pw = viewport.getWidth();
+        int ph = viewport.getHeight();
+        if (pw <= 0 || ph <= 0 || vw <= 0 || vh <= 0) return;
+        float videoRatio = (float) vw / (float) vh;
+        float boxRatio = (float) pw / (float) ph;
+        int targetW, targetH;
+        if (videoRatio > boxRatio) {
+            targetW = pw;
+            targetH = Math.round(pw / videoRatio);
+        } else {
+            targetH = ph;
+            targetW = Math.round(ph * videoRatio);
+        }
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) surfaceView.getLayoutParams();
+        if (lp.width != targetW || lp.height != targetH) {
+            lp.width = targetW;
+            lp.height = targetH;
+            lp.gravity = Gravity.CENTER;
+            surfaceView.setLayoutParams(lp);
+        }
+    }
+
+    private void toggleFullscreen() {
+        fullscreen = !fullscreen;
+        if (fullscreen) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            navDivider.setVisibility(View.GONE);
+            navBar.setVisibility(View.GONE);
+            controlsVisible = false;
+            controlCard.setVisibility(View.GONE);
+            if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+                getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());
+                getWindow().getInsetsController().setSystemBarsBehavior(
+                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            navDivider.setVisibility(View.VISIBLE);
+            navBar.setVisibility(View.VISIBLE);
+            controlsVisible = true;
+            controlCard.setVisibility(View.VISIBLE);
+            if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+                getWindow().getInsetsController().show(WindowInsets.Type.systemBars());
+            }
+        }
+        root.requestApplyInsets();
+    }
+
     private void buildLibraryPage() {
         libraryPage = new ScrollView(this);
         libraryList = new LinearLayout(this);
         libraryList.setOrientation(LinearLayout.VERTICAL);
-        libraryList.setPadding(dp(16), dp(8), dp(16), dp(16));
+        libraryList.setPadding(dp(16), dp(16), dp(16), dp(16));
         libraryPage.addView(libraryList);
         contentHost.addView(libraryPage);
     }
@@ -352,7 +455,7 @@ public class BloodVlcActivity extends Activity {
         playlistsPage = new ScrollView(this);
         playlistsList = new LinearLayout(this);
         playlistsList.setOrientation(LinearLayout.VERTICAL);
-        playlistsList.setPadding(dp(16), dp(8), dp(16), dp(16));
+        playlistsList.setPadding(dp(16), dp(16), dp(16), dp(16));
         playlistsPage.addView(playlistsList);
         contentHost.addView(playlistsPage);
     }
@@ -361,7 +464,15 @@ public class BloodVlcActivity extends Activity {
         settingsPage = new ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(16), dp(8), dp(16), dp(24));
+        body.setPadding(dp(16), dp(16), dp(16), dp(24));
+
+        TextView heading = new TextView(this);
+        heading.setText("Settings");
+        heading.setTextSize(20);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setTextColor(0xFF000000 | nativePaletteText(themeMode));
+        heading.setPadding(dp(4), 0, 0, dp(12));
+        body.addView(heading);
 
         themeLabel = makeSettingsRow(body, "Theme", "Dark (blooding_core)", v -> {
             themeMode = (themeMode + 1) % 3;
@@ -370,13 +481,17 @@ public class BloodVlcActivity extends Activity {
             refreshPlaylistsUi();
         });
 
-        subToggleLabel = makeSettingsRow(body, "Subtitles", "Enabled (SRT / WebVTT)", v -> {
+        subToggleLabel = makeSettingsRow(body, "Subtitles", "Enabled (cleared per video)", v -> {
             subtitlesEnabled = !subtitlesEnabled;
-            subToggleLabel.setText(subtitlesEnabled ? "Enabled (SRT / WebVTT)" : "Disabled");
+            subToggleLabel.setText(subtitlesEnabled ? "Enabled (cleared per video)" : "Disabled");
             if (!subtitlesEnabled) subtitleOverlay.setVisibility(View.GONE);
         });
 
-        makeSettingsRow(body, "Load subtitle file", "Pick .srt or .vtt", v -> openSubtitlePicker());
+        makeSettingsRow(body, "Load subtitle file", "Pick .srt or .vtt for current media", v -> openSubtitlePicker());
+        makeSettingsRow(body, "Clear subtitles", "Remove active subtitle track", v -> {
+            cues.clear();
+            subtitleOverlay.setVisibility(View.GONE);
+        });
 
         statsView = makeSettingsRow(body, "Playback stats", "Rendered: 0 · Dropped: 0 · Cues: 0", null);
 
@@ -396,12 +511,13 @@ public class BloodVlcActivity extends Activity {
         lp.bottomMargin = dp(10);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFF000000 | nativePaletteSurface(themeMode));
-        bg.setCornerRadius(dp(14));
+        bg.setStroke(1, 0xFF000000 | nativePaletteBorder(themeMode));
+        bg.setCornerRadius(dp(12));
         row.setBackground(bg);
 
         TextView t = new TextView(this);
         t.setText(title);
-        t.setTextSize(15);
+        t.setTextSize(14);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setTextColor(0xFF000000 | nativePaletteText(themeMode));
         row.addView(t);
@@ -409,7 +525,7 @@ public class BloodVlcActivity extends Activity {
         TextView s = new TextView(this);
         s.setText(sub);
         s.setTextSize(12);
-        s.setTextColor(0xFF9E9EA8);
+        s.setTextColor(0xFF000000 | nativePaletteTextSecondary(themeMode));
         s.setPadding(0, dp(3), 0, 0);
         row.addView(s);
 
@@ -419,9 +535,13 @@ public class BloodVlcActivity extends Activity {
     }
 
     private void buildNavBar() {
+        navDivider = new View(this);
+        root.addView(navDivider, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 1));
+
         navBar = new LinearLayout(this);
         navBar.setOrientation(LinearLayout.HORIZONTAL);
-        navBar.setPadding(dp(8), dp(8), dp(8), dp(18));
+        navBar.setPadding(dp(8), dp(8), dp(8), dp(8));
         String[] labels = {"Player", "Library", "Playlists", "Settings"};
         int[] icons = {LucideIcons.PLAY, LucideIcons.FILM, LucideIcons.LIST, LucideIcons.SETTINGS};
         for (int i = 0; i < 4; i++) {
@@ -429,10 +549,10 @@ public class BloodVlcActivity extends Activity {
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
+            item.setPadding(0, dp(4), 0, dp(4));
             ImageButton ib = new ImageButton(this);
             ib.setBackgroundColor(Color.TRANSPARENT);
-            ib.setImageDrawable(LucideIcons.create(icons[i], Color.GRAY, dp(22)));
-            ib.setPadding(dp(6), dp(6), dp(6), dp(2));
+            ib.setImageDrawable(LucideIcons.create(icons[i], Color.GRAY, dp(20)));
             ib.setOnClickListener(v -> switchTab(tabIdx));
             TextView lbl = new TextView(this);
             lbl.setText(labels[i]);
@@ -452,11 +572,11 @@ public class BloodVlcActivity extends Activity {
         ImageButton b = new ImageButton(this);
         int sz = dp(sizeDp);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sz, sz);
-        lp.leftMargin = dp(6);
-        lp.rightMargin = dp(6);
+        lp.leftMargin = dp(5);
+        lp.rightMargin = dp(5);
         b.setLayoutParams(lp);
-        b.setTag(primary ? "primary" : "secondary");
-        b.setImageDrawable(LucideIcons.create(iconKind, primary ? Color.WHITE : 0xFFE5E5EA, dp(primary ? 24 : 20)));
+        b.setBackgroundColor(Color.TRANSPARENT);
+        b.setImageDrawable(LucideIcons.create(iconKind, primary ? Color.WHITE : (0xFF000000 | nativePaletteText(themeMode)), dp(primary ? 22 : 19)));
         b.setOnClickListener(click);
         return b;
     }
@@ -475,14 +595,25 @@ public class BloodVlcActivity extends Activity {
     private void refreshLibraryUi() {
         libraryList.removeAllViews();
         int surface = 0xFF000000 | nativePaletteSurface(themeMode);
+        int border = 0xFF000000 | nativePaletteBorder(themeMode);
         int text = 0xFF000000 | nativePaletteText(themeMode);
+        int secondary = 0xFF000000 | nativePaletteTextSecondary(themeMode);
+
+        TextView heading = new TextView(this);
+        heading.setText("Library");
+        heading.setTextSize(20);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setTextColor(text);
+        heading.setPadding(dp(4), 0, 0, dp(12));
+        libraryList.addView(heading);
+
         List<MediaDb.Entry> entries = mediaDb.listAll();
         if (entries.isEmpty()) {
             TextView empty = new TextView(this);
             empty.setText("No media indexed yet. Open a file from Player to save it here.");
-            empty.setTextColor(0xFF9E9EA8);
+            empty.setTextColor(secondary);
             empty.setTextSize(13);
-            empty.setPadding(dp(8), dp(24), dp(8), dp(8));
+            empty.setPadding(dp(4), dp(8), dp(4), dp(8));
             libraryList.addView(empty);
             return;
         }
@@ -495,6 +626,7 @@ public class BloodVlcActivity extends Activity {
             lp.bottomMargin = dp(8);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(surface);
+            bg.setStroke(1, border);
             bg.setCornerRadius(dp(12));
             row.setBackground(bg);
 
@@ -507,7 +639,7 @@ public class BloodVlcActivity extends Activity {
 
             TextView s = new TextView(this);
             s.setText("Resume: " + formatMs(e.resumeMs));
-            s.setTextColor(0xFF9E9EA8);
+            s.setTextColor(secondary);
             s.setTextSize(12);
             row.addView(s);
 
@@ -522,16 +654,27 @@ public class BloodVlcActivity extends Activity {
     private void refreshPlaylistsUi() {
         playlistsList.removeAllViews();
         int surface = 0xFF000000 | nativePaletteSurface(themeMode);
+        int border = 0xFF000000 | nativePaletteBorder(themeMode);
         int text = 0xFF000000 | nativePaletteText(themeMode);
+
+        TextView heading = new TextView(this);
+        heading.setText("Playlists");
+        heading.setTextSize(20);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setTextColor(text);
+        heading.setPadding(dp(4), 0, 0, dp(12));
+        playlistsList.addView(heading);
+
         for (String name : mediaDb.listPlaylists()) {
             TextView tv = new TextView(this);
             tv.setText(name);
             tv.setTextColor(text);
-            tv.setTextSize(15);
+            tv.setTextSize(14);
             tv.setTypeface(Typeface.DEFAULT_BOLD);
-            tv.setPadding(dp(16), dp(16), dp(16), dp(16));
+            tv.setPadding(dp(16), dp(14), dp(16), dp(14));
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(surface);
+            bg.setStroke(1, border);
             bg.setCornerRadius(dp(12));
             tv.setBackground(bg);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -544,20 +687,23 @@ public class BloodVlcActivity extends Activity {
     private void applyTheme() {
         int bg = 0xFF000000 | nativePaletteBg(themeMode);
         int surface = 0xFF000000 | nativePaletteSurface(themeMode);
+        int border = 0xFF000000 | nativePaletteBorder(themeMode);
         int accent = 0xFF000000 | nativePaletteAccent(themeMode);
         int text = 0xFF000000 | nativePaletteText(themeMode);
+        int secondary = 0xFF000000 | nativePaletteTextSecondary(themeMode);
 
         root.setBackgroundColor(bg);
+        navDivider.setBackgroundColor(border);
         navBar.setBackgroundColor(surface);
-        titleView.setTextColor(accent);
         mediaTitleView.setTextColor(text);
-        volLabel.setTextColor(text);
-        timeCurrentView.setTextColor(0xFF9E9EA8);
-        timeTotalView.setTextColor(0xFF9E9EA8);
+        volLabel.setTextColor(secondary);
+        timeCurrentView.setTextColor(secondary);
+        timeTotalView.setTextColor(secondary);
 
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(surface);
-        cardBg.setCornerRadius(dp(18));
+        cardBg.setStroke(1, border);
+        cardBg.setCornerRadius(dp(14));
         controlCard.setBackground(cardBg);
 
         ColorStateList accentList = ColorStateList.valueOf(accent);
@@ -570,6 +716,7 @@ public class BloodVlcActivity extends Activity {
         primaryBg.setShape(GradientDrawable.OVAL);
         primaryBg.setColor(accent);
         playPauseBtn.setBackground(primaryBg);
+        fsBtn.setImageDrawable(LucideIcons.create(LucideIcons.MAXIMIZE, secondary, dp(18)));
 
         if (themeLabel != null) {
             themeLabel.setText((themeMode == 0 ? "Light" : (themeMode == 1 ? "Dark" : "OLED")) + " (blooding_core)");
@@ -579,18 +726,18 @@ public class BloodVlcActivity extends Activity {
 
     private void applyNavColors() {
         int accent = 0xFF000000 | nativePaletteAccent(themeMode);
-        int muted = 0xFF8E8E98;
+        int muted = 0xFF000000 | nativePaletteTextSecondary(themeMode);
         int[] icons = {LucideIcons.PLAY, LucideIcons.FILM, LucideIcons.LIST, LucideIcons.SETTINGS};
         for (int i = 0; i < 4; i++) {
             int c = (i == activeTab) ? accent : muted;
-            navButtons[i].setImageDrawable(LucideIcons.create(icons[i], c, dp(22)));
+            navButtons[i].setImageDrawable(LucideIcons.create(icons[i], c, dp(20)));
             navLabels[i].setTextColor(c);
         }
     }
 
     private void updatePlayPauseIcon() {
         playPauseBtn.setImageDrawable(LucideIcons.create(
-                paused ? LucideIcons.PLAY : LucideIcons.PAUSE, Color.WHITE, dp(24)));
+                paused ? LucideIcons.PLAY : LucideIcons.PAUSE, Color.WHITE, dp(22)));
     }
 
     private void updateSubtitleOverlay(long posMs) {
@@ -611,13 +758,17 @@ public class BloodVlcActivity extends Activity {
     private void handleViewIntent(Intent intent) {
         if (intent == null) return;
         String subPath = intent.getStringExtra("subtitle");
-        if (subPath != null && !subPath.isEmpty()) {
-            loadSubtitleFile(Uri.fromFile(new File(subPath)));
-        }
         if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
             Uri uri = intent.getData();
-            if (activeSurface != null) playUri(uri);
-            else pendingUri = uri;
+            if (activeSurface != null) {
+                playUri(uri);
+                if (subPath != null && !subPath.isEmpty()) loadSubtitleFile(Uri.fromFile(new File(subPath)));
+            } else {
+                pendingUri = uri;
+                if (subPath != null && !subPath.isEmpty()) loadSubtitleFile(Uri.fromFile(new File(subPath)));
+            }
+        } else if (subPath != null && !subPath.isEmpty()) {
+            loadSubtitleFile(Uri.fromFile(new File(subPath)));
         }
     }
 
@@ -647,7 +798,11 @@ public class BloodVlcActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (res != RESULT_OK || data == null || data.getData() == null) return;
-        if (req == REQ_OPEN_MEDIA) playUri(data.getData());
+        if (req == REQ_OPEN_MEDIA) {
+            cues.clear();
+            subtitleOverlay.setVisibility(View.GONE);
+            playUri(data.getData());
+        }
         if (req == REQ_OPEN_SUB) loadSubtitleFile(data.getData());
     }
 
@@ -655,6 +810,8 @@ public class BloodVlcActivity extends Activity {
         try {
             if (currentUri != null) mediaDb.saveResume(currentUri, nativeMediaPositionMs());
             nativeMediaStop();
+            lastVideoW = 0;
+            lastVideoH = 0;
             if (activePfd != null) {
                 try { activePfd.close(); } catch (Exception ignored) { }
             }
@@ -724,7 +881,6 @@ public class BloodVlcActivity extends Activity {
     }
 
     private static long parseCueTimeMs(String s) {
-        // Supports SRT (00:00:01,500) and WebVTT (00:00:01.500 or 00:01.500)
         String norm = s.replace(',', '.');
         String[] hms = norm.split(":");
         long h = 0, m = 0;
@@ -743,6 +899,15 @@ public class BloodVlcActivity extends Activity {
         long sec = Long.parseLong(sm[0]);
         long ms = sm.length > 1 ? Long.parseLong((sm[1] + "000").substring(0, 3)) : 0;
         return ((h * 3600L + m * 60L + sec) * 1000L) + ms;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (fullscreen) {
+            toggleFullscreen();
+            return;
+        }
+        super.onBackPressed();
     }
 
     @Override
