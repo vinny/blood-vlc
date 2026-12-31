@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
@@ -881,14 +882,50 @@ public class BloodVlcActivity extends Activity {
         handler.postDelayed(hideGestureToast, 900);
     }
 
+    private File resolveSafeMediaFile(String rawPath) {
+        if (rawPath == null || rawPath.isEmpty() || rawPath.indexOf('\0') >= 0 || rawPath.contains("..")) {
+            return null;
+        }
+        try {
+            File target = new File(rawPath).getCanonicalFile();
+            String canonical = target.getPath();
+            String appDataDir = new File(getApplicationInfo().dataDir).getCanonicalPath();
+            if (canonical.equals(appDataDir) || canonical.startsWith(appDataDir + File.separator)) {
+                return null;
+            }
+            String extRoot = Environment.getExternalStorageDirectory().getCanonicalPath() + File.separator;
+            if (canonical.startsWith(extRoot)
+                    || canonical.startsWith("/sdcard/")
+                    || canonical.startsWith("/storage/emulated/0/")) {
+                return target;
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    private boolean isSafeContentUri(Uri uri) {
+        if (uri == null || !"content".equals(uri.getScheme())) {
+            return false;
+        }
+        String authority = uri.getAuthority();
+        String pkg = getPackageName();
+        if (authority != null && (authority.equals(pkg) || authority.startsWith(pkg + "."))) {
+            return false;
+        }
+        String path = uri.getPath();
+        return path == null || !path.contains("..");
+    }
+
     private void tryAutoLoadSidecarSubtitle(Uri mediaUri) {
         if (!"file".equals(mediaUri.getScheme()) || mediaUri.getPath() == null) return;
-        String path = mediaUri.getPath();
+        File mediaFile = resolveSafeMediaFile(mediaUri.getPath());
+        if (mediaFile == null) return;
+        String path = mediaFile.getPath();
         int dot = path.lastIndexOf('.');
         String base = dot > 0 ? path.substring(0, dot) : path;
         for (String ext : new String[]{".srt", ".vtt"}) {
-            File candidate = new File(base + ext);
-            if (candidate.exists() && candidate.isFile()) {
+            File candidate = resolveSafeMediaFile(base + ext);
+            if (candidate != null && candidate.exists() && candidate.isFile()) {
                 loadSubtitleFile(Uri.fromFile(candidate));
                 return;
             }
@@ -913,17 +950,18 @@ public class BloodVlcActivity extends Activity {
     private void handleViewIntent(Intent intent) {
         if (intent == null) return;
         String subPath = intent.getStringExtra("subtitle");
+        File safeSub = resolveSafeMediaFile(subPath);
         if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
             Uri uri = intent.getData();
             if (activeSurface != null) {
                 playUri(uri);
-                if (subPath != null && !subPath.isEmpty()) loadSubtitleFile(Uri.fromFile(new File(subPath)));
+                if (safeSub != null) loadSubtitleFile(Uri.fromFile(safeSub));
             } else {
                 pendingUri = uri;
-                if (subPath != null && !subPath.isEmpty()) loadSubtitleFile(Uri.fromFile(new File(subPath)));
+                if (safeSub != null) loadSubtitleFile(Uri.fromFile(safeSub));
             }
-        } else if (subPath != null && !subPath.isEmpty()) {
-            loadSubtitleFile(Uri.fromFile(new File(subPath)));
+        } else if (safeSub != null) {
+            loadSubtitleFile(Uri.fromFile(safeSub));
         }
     }
 
@@ -978,9 +1016,17 @@ public class BloodVlcActivity extends Activity {
                 try { activePfd.close(); } catch (Exception ignored) { }
             }
             if ("file".equals(uri.getScheme())) {
-                activePfd = ParcelFileDescriptor.open(new File(uri.getPath()), ParcelFileDescriptor.MODE_READ_ONLY);
-            } else {
+                File safeFile = resolveSafeMediaFile(uri.getPath());
+                if (safeFile == null) {
+                    mediaTitleView.setText("Blocked unsafe file path");
+                    return;
+                }
+                activePfd = ParcelFileDescriptor.open(safeFile, ParcelFileDescriptor.MODE_READ_ONLY);
+            } else if (isSafeContentUri(uri)) {
                 activePfd = getContentResolver().openFileDescriptor(uri, "r");
+            } else {
+                mediaTitleView.setText("Unsupported or unsafe URI");
+                return;
             }
             if (activePfd == null) {
                 mediaTitleView.setText("Failed to open file");
@@ -1011,9 +1057,16 @@ public class BloodVlcActivity extends Activity {
     private void loadSubtitleFile(Uri uri) {
         cues.clear();
         try {
-            InputStream in = "file".equals(uri.getScheme())
-                    ? new FileInputStream(new File(uri.getPath()))
-                    : getContentResolver().openInputStream(uri);
+            InputStream in;
+            if ("file".equals(uri.getScheme())) {
+                File safeSub = resolveSafeMediaFile(uri.getPath());
+                if (safeSub == null) return;
+                in = new FileInputStream(safeSub);
+            } else if (isSafeContentUri(uri)) {
+                in = getContentResolver().openInputStream(uri);
+            } else {
+                return;
+            }
             if (in == null) return;
             BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             String line;

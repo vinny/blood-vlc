@@ -2,6 +2,12 @@
 
 All notable changes to `blood-vlc` are documented in this file.
 
+## [0.2.2] - 2026-12-31
+
+### Security
+- Fixed 6 CodeQL high-severity alerts in `BloodVlcActivity.java` (`4x java/path-injection`, `2x java/android/unsafe-content-uri-resolution`): validated canonical `file://` media/subtitle paths against shared-storage roots (blocking `..`, NUL bytes, and private app data) and validated `content://` URIs before calling `ContentResolver` (blocking own-package authorities and traversal).
+- Bumped package and APK version to `0.2.2` (`versionCode 4`).
+
 ## [0.2.1] - 2026-12-31
 
 ### Changed

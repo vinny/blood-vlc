@@ -1,7 +1,7 @@
 /// Android BloodView entry package for blood-vlc (arm64-v8a cdylib).
 Package {
     name: "blood_vlc_android"
-    version: "0.2.1"
+    version: "0.2.2"
     entry: "blood_vlc_android.main"
     caps: []
     deps: [
