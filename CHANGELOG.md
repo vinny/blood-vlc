@@ -4,6 +4,13 @@ All notable changes to `blood-vlc` are documented in this file.
 
 ## [0.2.0] - 2026-12-30
 
+### Added
+- Custom **Blood Disc** icon (`assets/icon.svg` and Android mipmaps `mdpi` through `xxxhdpi`) and updated installed app label to **`BloodVLC`**.
+- MIT `LICENSE` and README badges (Blood Tests, Release APK, License, Ko-fi).
+
+### Fixed
+- Fixed Blood `0.0.28` Linux tarball download URL in `.github/workflows/blood-tests.yml` and `.github/workflows/release-apk.yml`.
+
 ### Changed
 - Unified player icons into a single source of truth in pure Blood: replaced Java `Canvas` path drawing in `LucideIcons.java` with runtime rasterization via `blood_iconify` + official Blood `pkg/svg` (`render_vlc_icon_rgba` → `bloodvlc_raster_icon` → tinted Android `BitmapDrawable`).
 - Expanded embedded Lucide `IconifyJSON` subset to 12 icons (`play`, `pause`, `square`, `folder`, `captions`, `volume-2`, `rewind`, `fast-forward`, `film`, `list`, `settings`, `maximize`).

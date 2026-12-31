@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="assets/icon.svg" alt="BloodVLC icon" width="72" height="72" />
+</p>
+
 # blood-vlc
 
 [![Blood Tests](https://github.com/vinny/blood-vlc/actions/workflows/blood-tests.yml/badge.svg)](https://github.com/vinny/blood-vlc/actions/workflows/blood-tests.yml)
