@@ -34,13 +34,13 @@ blood test
 
 ### Baseline Measurements (Emulator `sdk_gphone64_x86_64`, idle)
 
-| Metric | `blood-vlc` (`0.1.0`, `arm64-v8a`*) | VLC for Android (`3.7.2`) |
+| Metric | `blood-vlc` (`0.1.0`, `arm64-v8a`*) | VLC for Android (`3.7.2`, `MainActivity`) |
 |---|---|---|
 | APK size | **0.41 MB** (430,963 bytes) | **47.35 MB** (49,645,764 bytes) |
-| Cold start (`am start -W`) | **622–801 ms** (1,190 ms 1st run*) | **593–812 ms** (`OnboardingActivity`) |
-| Idle RAM (`TOTAL PSS`) | **40.9–41.3 MB** (41,868–42,274 KB) | **119.8 MB** (122,641 KB) |
-| Idle RSS (`TOTAL RSS`) | **147.1–148.1 MB** (150,708–151,668 KB) | **247.1 MB** (253,020 KB) |
-| Idle Native Heap | **8.9–9.0 MB** (9,156–9,168 KB) | **10.6 MB** (10,892 KB) |
+| Cold start (`am start -W`, 2 runs) | **729 ms / 733 ms** (avg **731 ms***) | **711 ms / 734 ms** (avg **723 ms**) |
+| Idle RAM (`TOTAL PSS`) | **41.0 MB** (41,965 KB) | **143.4 MB** (146,806 KB) |
+| Idle RSS (`TOTAL RSS`) | **147.4 MB** (150,924 KB) | **277.3 MB** (283,972 KB) |
+| Idle Native Heap | **9.0 MB** (9,180 KB) | **17.0 MB** (17,404 KB) |
 
 _\* On `sdk_gphone64_x86_64`, `blood-vlc` runs under ARM64 translation, and VLC `3.7.2` is a full-featured production APK bundling `libVLC` and multiple codecs/ABIs._
 
