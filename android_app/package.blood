@@ -1,7 +1,7 @@
 /// Android BloodView entry package for blood-vlc (arm64-v8a cdylib).
 Package {
     name: "blood_vlc_android"
-    version: "0.1.0"
+    version: "0.2.0"
     entry: "blood_vlc_android.main"
     caps: []
     deps: [
@@ -26,6 +26,8 @@ Package {
             "bloodvlc_palette_text",
             "bloodvlc_palette_text_secondary",
             "bloodvlc_palette_border",
+            "bloodvlc_raster_icon",
+            "bloodvlc_icon_put_px",
             "bloodvlc_default_volume",
             "bloodvlc_core_probe_kind",
             "bloodvlc_bridge_anchor",

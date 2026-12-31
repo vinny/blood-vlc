@@ -2,6 +2,13 @@
 
 All notable changes to `blood-vlc` are documented in this file.
 
+## [0.2.0] - 2026-12-30
+
+### Changed
+- Unified player icons into a single source of truth in pure Blood: replaced Java `Canvas` path drawing in `LucideIcons.java` with runtime rasterization via `blood_iconify` + official Blood `pkg/svg` (`render_vlc_icon_rgba` → `bloodvlc_raster_icon` → tinted Android `BitmapDrawable`).
+- Expanded embedded Lucide `IconifyJSON` subset to 12 icons (`play`, `pause`, `square`, `folder`, `captions`, `volume-2`, `rewind`, `fast-forward`, `film`, `list`, `settings`, `maximize`).
+- Bumped package and APK version to `0.2.0` (`versionCode 2`).
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

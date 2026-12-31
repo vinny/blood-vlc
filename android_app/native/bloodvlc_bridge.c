@@ -14,6 +14,16 @@ extern uint32_t bloodvlc_palette_text_secondary(int32_t mode_id);
 extern uint32_t bloodvlc_palette_border(int32_t mode_id);
 extern uint32_t bloodvlc_default_volume(void);
 extern int32_t bloodvlc_core_probe_kind(int32_t code);
+extern uint32_t bloodvlc_raster_icon(int32_t slot, uint32_t size);
+
+#define ICON_BUF_MAX (64u * 64u)
+static uint32_t g_icon_buf[ICON_BUF_MAX];
+
+void bloodvlc_icon_put_px(uint32_t idx, uint32_t argb) {
+    if (idx < ICON_BUF_MAX) {
+        g_icon_buf[idx] = argb;
+    }
+}
 
 extern bool bloodvlc_media_start_fd(int fd, int64_t size, JNIEnv *env, jobject surface);
 extern void bloodvlc_media_stop(void);
@@ -101,6 +111,16 @@ static jint j_default_volume(JNIEnv *env, jclass cls) {
 static jint j_probe_kind(JNIEnv *env, jclass cls, jint code) {
     (void)env; (void)cls; return (jint)bloodvlc_core_probe_kind((int32_t)code);
 }
+static jintArray j_raster_icon(JNIEnv *env, jclass cls, jint slot, jint size) {
+    (void)cls;
+    if (size <= 0 || size > 64) return NULL;
+    uint32_t count = bloodvlc_raster_icon((int32_t)slot, (uint32_t)size);
+    if (count == 0 || count > ICON_BUF_MAX) return NULL;
+    jintArray out = (*env)->NewIntArray(env, (jsize)count);
+    if (out == NULL) return NULL;
+    (*env)->SetIntArrayRegion(env, out, 0, (jsize)count, (const jint *)g_icon_buf);
+    return out;
+}
 static jboolean j_media_start_fd(JNIEnv *env, jclass cls, jint fd, jlong size, jobject surface) {
     (void)cls; return bloodvlc_media_start_fd((int)fd, (int64_t)size, env, surface) ? JNI_TRUE : JNI_FALSE;
 }
@@ -148,6 +168,7 @@ static const JNINativeMethod kBloodVlcMethods[] = {
     { "nativeMediaGetSpeed", "()I", (void *)j_get_speed },
     { "nativeDefaultVolume", "()I", (void *)j_default_volume },
     { "nativeProbeKind", "(I)I", (void *)j_probe_kind },
+    { "nativeRasterIcon", "(II)[I", (void *)j_raster_icon },
     { "nativeMediaStartFd", "(IJLandroid/view/Surface;)Z", (void *)j_media_start_fd },
     { "nativeMediaStop", "()V", (void *)j_media_stop },
     { "nativeMediaSetPaused", "(Z)V", (void *)j_media_set_paused },

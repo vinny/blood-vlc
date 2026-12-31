@@ -29,18 +29,29 @@ test "media library upserts, counts by kind, tracks resume, and removes items" {
     assert !lib.remove(9999)
 }
 
-test "blood_iconify loads embedded controls and renders SVG" {
+test "blood_iconify loads embedded controls and rasterizes RGBA8 pixels" {
     let set = load_vlc_icons()?
-    assert set.count() == 8
+    assert set.count() == 12
     assert set.has("play")
     assert set.has("pause")
     assert set.has("square")
     assert set.has("folder")
-    assert set.has("volume-2")
+    assert set.has("captions")
+    assert set.has("maximize")
 
-    let svg = render_vlc_icon_svg("play", "#FF8800", 24)?
-    assert svg.contains("<svg")
-    assert svg.contains("#FF8800")
+    let svg_out = render_vlc_icon_svg("play", "#FFFFFF", 24)?
+    assert svg_out.contains("<svg")
+    assert svg_out.contains("#FFFFFF")
+
+    let rgba = render_vlc_icon_rgba("play", "#FFFFFF", 32)?
+    assert rgba.len() == 32 * 32 * 4
+    let non_empty: u64 = 0
+    for i in 0..(32 * 32) {
+        if rgba[i * 4 + 3] > 0u8 {
+            non_empty += 1
+        }
+    }
+    assert non_empty > 0
 
     match render_vlc_icon_svg("does-not-exist", "#FFFFFF", 24) {
         .Err(.InvalidSource(_)) => {}

@@ -2,6 +2,7 @@ namespace blood_vlc_android
 
 extern service BridgeAnchor {
     fn touch() = "bloodvlc_bridge_anchor"
+    fn put_icon_px(idx: u32, argb: u32) = "bloodvlc_icon_put_px"
 }
 
 /// Returns packed 0xRRGGBB background color (0=Light, 1=Dark, 2=OLED) from `blooding_core`.
@@ -64,6 +65,35 @@ pub fn probe_kind(code: i32) -> i32 {
         .Video => 2
         .Unknown => 0
     }
+}
+
+/// Rasterizes a `blood_iconify` Lucide icon slot into the native ARGB8888 buffer.
+/// Returns the number of pixels written (size*size on success, 0 on error).
+@export("bloodvlc_raster_icon")
+pub fn raster_icon(slot: i32, size: u32) -> u32 needs { BridgeAnchor } {
+    let name = match blood_vlc.icon_name_for_slot(slot) {
+        .Some(n) => n
+        .None => return 0
+    }
+    let rgba = match blood_vlc.render_vlc_icon_rgba(name, "#FFFFFF", size) {
+        .Ok(px) => px
+        .Err(_) => return 0
+    }
+    let count = size * size
+    let i: u32 = 0
+    while i < count {
+        let base = (i * 4).to_u64()
+        if base + 3 < rgba.len() {
+            let r = rgba[base].to_u32()
+            let g = rgba[base + 1].to_u32()
+            let b = rgba[base + 2].to_u32()
+            let a = rgba[base + 3].to_u32()
+            let argb = (a << 24) | (r << 16) | (g << 8) | b
+            BridgeAnchor.put_icon_px(i, argb)
+        }
+        i += 1
+    }
+    count
 }
 
 pub fn main() {}

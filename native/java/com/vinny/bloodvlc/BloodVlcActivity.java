@@ -66,6 +66,7 @@ public class BloodVlcActivity extends Activity {
     private static native int nativePaletteBorder(int modeId);
     private static native int nativeDefaultVolume();
     private static native int nativeProbeKind(int code);
+    static native int[] nativeRasterIcon(int slot, int size);
 
     private static native boolean nativeMediaStartFd(int fd, long size, Surface surface);
     private static native void nativeMediaStop();
