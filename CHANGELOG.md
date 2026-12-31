@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to `blood-vlc` are documented in this file.
+
+## [0.1.0] - 2026-12-30
+
+### Added
+- Pure-Blood core (`caps: []`) with media types, `MemorySource`, `Playlist` (`Off` / `One` / `All`), deterministic `MediaClock` and `decide_video_frame`, `Player` state machine (`0..=200%` volume, `0.25x..=4.0x` speed), and in-memory `MediaLibrary` with `LIBRARY_SCHEMA_SQL` ready for `bsqlite`.
+- Ecosystem and community package integration (`package.lock`): `vtt_srt`, `korotkoff`, `remux`, `blood_iconify`, `blooding_core` (`v0.2.0`), `blood_android_fs`, `timeline`, and `audio`.
+- Pure-Blood adapters and tests (`13/13` passing): `src/subtitles.blood`, `src/demux.blood`, `src/audio_decoder.blood`, `src/theme.blood`, `src/library.blood`, and `src/icons.blood`.
+- Signed Android `arm64-v8a` APK build pipeline without Gradle (`scripts/build-apk.ps1`, `0.43 MB` APK, zero build cache retained).
+- Real media playback on Android using `AAudio` (float32 low-latency output with `0–200%` gain) and `AMediaExtractor` / `AMediaCodec` with automatic software decoder fallback (`c2.android.avc/hevc/vp9/vp8/av1.decoder`) for 4K streams.
+- Separate dedicated threads for video and audio decoding with `AMediaCodec_releaseOutputBufferAtTime` VSYNC pacing and partial `AAudio` write loop.
+- Native `blooding_core` Light / Dark / High-Contrast (OLED) theming, bottom navigation (**Player / Library / Playlists / Settings**), `WindowInsets` handling, aspect-ratio-preserving `SurfaceView`, landscape fullscreen mode, `FLAG_KEEP_SCREEN_ON`, speed selector (`0.5x / 1x / 1.5x / 2x`), and video gestures (double-tap seek/play-pause, vertical brightness/volume drag).
+- Synchronized `.srt` / `.vtt` subtitle overlay (auto-cleared per media, sidecar auto-detection for `file://` URIs, manual picker and toggle in Settings).
+- Persistent SQLite media library and resume positions (`MediaDb.java`).
+- Baseline and active playback benchmarks against VLC recorded on both `sdk_gphone64_x86_64` emulator and `motorola moto g85 5G` (`30/30` desktop audio/video files verified on device).
+- GitHub Actions workflows: `blood-tests.yml` (`blood check && blood test`) and `release-apk.yml` (automated signed APK release on `v*` tags).
+- `README.md` with personal/hobby project note, AI assistance disclosure, VLC inspiration link, and full dependency credits.
