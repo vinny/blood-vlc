@@ -1,5 +1,10 @@
 # blood-vlc
 
+[![Blood Tests](https://github.com/vinny/blood-vlc/actions/workflows/blood-tests.yml/badge.svg)](https://github.com/vinny/blood-vlc/actions/workflows/blood-tests.yml)
+[![Release APK](https://github.com/vinny/blood-vlc/actions/workflows/release-apk.yml/badge.svg)](https://github.com/vinny/blood-vlc/actions/workflows/release-apk.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/vinny1)
+
 A VLC-inspired multimedia player built in the [Blood](https://blood-lang.org/) programming language, designed around a pure-Blood core (`caps: []`) with planned reuse of ecosystem packages and Android native platform bridges (`blood-android-fs`, `blooding`, `blood-iconify`, `ui.android`, `AAudio`, and `AMediaCodec`).
 
 > **Note:** This is a personal hobby and learning project. It is under active experimentation and contains known bugs and rough edges.
