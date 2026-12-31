@@ -1,0 +1,28 @@
+name: Blood Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  check-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blood 0.0.28
+        run: |
+          curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-linux-x86_64.tar.gz -o /tmp/blood.tar.gz
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf /tmp/blood.tar.gz -C "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Verify compiler version
+        run: blood version
+
+      - name: Check and test core package
+        run: |
+          blood check
+          blood test
