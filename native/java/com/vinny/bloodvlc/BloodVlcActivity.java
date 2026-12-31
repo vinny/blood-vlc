@@ -80,6 +80,7 @@ public class BloodVlcActivity extends Activity {
     private static native void nativeMediaSetSpeed(int speedPercent);
     private static native int nativeMediaGetSpeed();
     private static native boolean nativeMediaIsPlaying();
+    private static native boolean nativeMediaIsActive();
     private static native void nativeSetVolume(int volumePercent);
 
     private static final class SubtitleCue {
@@ -449,6 +450,14 @@ public class BloodVlcActivity extends Activity {
             nativeMediaSeekMs(p);
         });
         playPauseBtn = makeRoundIconBtn(LucideIcons.PAUSE, 54, true, v -> {
+            if (!nativeMediaIsActive()) {
+                if (currentUri != null) {
+                    playUri(Uri.parse(currentUri));
+                } else {
+                    openMediaPicker();
+                }
+                return;
+            }
             paused = !paused;
             nativeMediaSetPaused(paused);
             updatePlayPauseIcon();
@@ -474,7 +483,7 @@ public class BloodVlcActivity extends Activity {
         ImageButton stopMini = makeRoundIconBtn(LucideIcons.STOP, 34, false, v -> {
             if (currentUri != null) mediaDb.saveResume(currentUri, nativeMediaPositionMs());
             nativeMediaStop();
-            paused = false;
+            paused = true;
             updatePlayPauseIcon();
             subtitleOverlay.setVisibility(View.GONE);
             mediaTitleView.setText("Stopped");

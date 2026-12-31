@@ -28,6 +28,7 @@ extern int32_t bloodvlc_media_video_height(void);
 extern void bloodvlc_media_set_speed(int32_t speed_percent);
 extern int32_t bloodvlc_media_get_speed(void);
 extern bool bloodvlc_media_is_playing(void);
+extern bool bloodvlc_media_is_active(void);
 extern void bloodvlc_aaudio_set_volume(int32_t volume_percent);
 
 void bloodvlc_bridge_anchor(void) {
@@ -127,6 +128,9 @@ static jlong j_media_frames_dropped(JNIEnv *env, jclass cls) {
 static jboolean j_media_is_playing(JNIEnv *env, jclass cls) {
     (void)env; (void)cls; return bloodvlc_media_is_playing() ? JNI_TRUE : JNI_FALSE;
 }
+static jboolean j_media_is_active(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return bloodvlc_media_is_active() ? JNI_TRUE : JNI_FALSE;
+}
 static void j_set_volume(JNIEnv *env, jclass cls, jint volume_percent) {
     (void)env; (void)cls; bloodvlc_aaudio_set_volume((int32_t)volume_percent);
 }
@@ -153,6 +157,7 @@ static const JNINativeMethod kBloodVlcMethods[] = {
     { "nativeMediaFramesRendered", "()J", (void *)j_media_frames_rendered },
     { "nativeMediaFramesDropped", "()J", (void *)j_media_frames_dropped },
     { "nativeMediaIsPlaying", "()Z", (void *)j_media_is_playing },
+    { "nativeMediaIsActive", "()Z", (void *)j_media_is_active },
     { "nativeSetVolume", "(I)V", (void *)j_set_volume },
 };
 

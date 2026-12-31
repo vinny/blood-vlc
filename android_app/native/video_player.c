@@ -25,6 +25,7 @@ static volatile int32_t g_vid_height = 0;
 static volatile int64_t g_vid_frames_rendered = 0;
 static volatile int64_t g_vid_frames_dropped = 0;
 static volatile int32_t g_vid_speed_percent = 100;
+static volatile bool g_vid_speed_dirty = false;
 
 static int g_vid_fd = -1;
 static int64_t g_vid_size = 0;
@@ -35,10 +36,46 @@ extern int32_t bloodvlc_aaudio_write(const float *samples, int32_t frames);
 extern void bloodvlc_aaudio_set_paused(bool paused);
 extern void bloodvlc_aaudio_close(void);
 
-static int64_t now_us(void) {
+static int64_t now_ns(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (int64_t)ts.tv_sec * 1000000LL + (int64_t)(ts.tv_nsec / 1000LL);
+    return (int64_t)ts.tv_sec * 1000000000LL + (int64_t)ts.tv_nsec;
+}
+
+static AMediaCodec *open_video_decoder(const char *mime, AMediaFormat *fmt, ANativeWindow *win) {
+    AMediaCodec *c = AMediaCodec_createDecoderByType(mime);
+    if (c != NULL) {
+        if (AMediaCodec_configure(c, fmt, win, NULL, 0) == AMEDIA_OK &&
+            AMediaCodec_start(c) == AMEDIA_OK) {
+            __android_log_print(ANDROID_LOG_INFO, TAG, "Video decoder started (default): %s (%dx%d)",
+                mime, (int)g_vid_width, (int)g_vid_height);
+            return c;
+        }
+        __android_log_print(ANDROID_LOG_WARN, TAG, "Default video decoder failed for %s (%dx%d), trying software fallback",
+            mime, (int)g_vid_width, (int)g_vid_height);
+        AMediaCodec_delete(c);
+    }
+    const char *sw = NULL;
+    if (strcmp(mime, "video/avc") == 0) sw = "c2.android.avc.decoder";
+    else if (strcmp(mime, "video/hevc") == 0) sw = "c2.android.hevc.decoder";
+    else if (strcmp(mime, "video/x-vnd.on2.vp9") == 0) sw = "c2.android.vp9.decoder";
+    else if (strcmp(mime, "video/x-vnd.on2.vp8") == 0) sw = "c2.android.vp8.decoder";
+    else if (strcmp(mime, "video/av01") == 0) sw = "c2.android.av1.decoder";
+    if (sw != NULL) {
+        c = AMediaCodec_createCodecByName(sw);
+        if (c != NULL) {
+            if (AMediaCodec_configure(c, fmt, win, NULL, 0) == AMEDIA_OK &&
+                AMediaCodec_start(c) == AMEDIA_OK) {
+                __android_log_print(ANDROID_LOG_INFO, TAG, "Video decoder started (software %s): %s (%dx%d)",
+                    sw, mime, (int)g_vid_width, (int)g_vid_height);
+                return c;
+            }
+            __android_log_print(ANDROID_LOG_ERROR, TAG, "Software fallback %s failed for %s (%dx%d)",
+                sw, mime, (int)g_vid_width, (int)g_vid_height);
+            AMediaCodec_delete(c);
+        }
+    }
+    return NULL;
 }
 
 static void *video_loop(void *arg) {
@@ -100,55 +137,18 @@ static void *video_loop(void *arg) {
 
     AMediaCodec *vcodec = NULL;
     if (video_track >= 0 && vmime != NULL && g_vid_window != NULL) {
-        vcodec = AMediaCodec_createDecoderByType(vmime);
-        if (vcodec != NULL) {
-            if (AMediaCodec_configure(vcodec, vfmt, g_vid_window, NULL, 0) == AMEDIA_OK &&
-                AMediaCodec_start(vcodec) == AMEDIA_OK) {
-                __android_log_print(ANDROID_LOG_INFO, TAG, "Video decoder started (default): %s (%dx%d)",
-                    vmime, (int)g_vid_width, (int)g_vid_height);
-            } else {
-                __android_log_print(ANDROID_LOG_WARN, TAG, "Default video decoder failed for %s (%dx%d), trying software fallback",
-                    vmime, (int)g_vid_width, (int)g_vid_height);
-                AMediaCodec_delete(vcodec);
-                vcodec = NULL;
-            }
-        }
-        if (vcodec == NULL) {
-            const char *sw_name = NULL;
-            if (strcmp(vmime, "video/avc") == 0) sw_name = "c2.android.avc.decoder";
-            else if (strcmp(vmime, "video/hevc") == 0) sw_name = "c2.android.hevc.decoder";
-            else if (strcmp(vmime, "video/x-vnd.on2.vp9") == 0) sw_name = "c2.android.vp9.decoder";
-            else if (strcmp(vmime, "video/x-vnd.on2.vp8") == 0) sw_name = "c2.android.vp8.decoder";
-            else if (strcmp(vmime, "video/av01") == 0) sw_name = "c2.android.av1.decoder";
-            if (sw_name != NULL) {
-                vcodec = AMediaCodec_createCodecByName(sw_name);
-                if (vcodec != NULL) {
-                    if (AMediaCodec_configure(vcodec, vfmt, g_vid_window, NULL, 0) == AMEDIA_OK &&
-                        AMediaCodec_start(vcodec) == AMEDIA_OK) {
-                        __android_log_print(ANDROID_LOG_INFO, TAG, "Video decoder started (software %s): %s (%dx%d)",
-                            sw_name, vmime, (int)g_vid_width, (int)g_vid_height);
-                    } else {
-                        __android_log_print(ANDROID_LOG_ERROR, TAG, "Software fallback %s also failed for %s (%dx%d)",
-                            sw_name, vmime, (int)g_vid_width, (int)g_vid_height);
-                        AMediaCodec_delete(vcodec);
-                        vcodec = NULL;
-                    }
-                }
-            }
-        }
-    }
-
-    if (audio_track >= 0 && video_track < 0) {
-        /* Audio-only path via MediaExtractor/MediaCodec if needed. */
-        int64_t dur = 0;
-        AMediaFormat_getInt64(afmt, AMEDIAFORMAT_KEY_DURATION, &dur);
-        g_vid_dur_us = dur;
+        vcodec = open_video_decoder(vmime, vfmt, g_vid_window);
     }
 
     AMediaCodec *acodec = NULL;
     int32_t a_rate = 0, a_ch = 0;
     if (audio_track >= 0 && amime != NULL) {
         AMediaExtractor_selectTrack(ex, (size_t)audio_track);
+        if (video_track < 0) {
+            int64_t dur = 0;
+            AMediaFormat_getInt64(afmt, AMEDIAFORMAT_KEY_DURATION, &dur);
+            g_vid_dur_us = dur;
+        }
         AMediaFormat_getInt32(afmt, AMEDIAFORMAT_KEY_SAMPLE_RATE, &a_rate);
         AMediaFormat_getInt32(afmt, AMEDIAFORMAT_KEY_CHANNEL_COUNT, &a_ch);
         acodec = AMediaCodec_createDecoderByType(amime);
@@ -159,6 +159,7 @@ static void *video_loop(void *arg) {
                 __android_log_print(ANDROID_LOG_INFO, TAG, "Audio decoder started: %s (%d Hz, %d ch)",
                     amime, a_rate, a_ch);
             } else {
+                __android_log_print(ANDROID_LOG_ERROR, TAG, "Audio decoder failed: %s", amime);
                 AMediaCodec_delete(acodec);
                 acodec = NULL;
             }
@@ -168,10 +169,14 @@ static void *video_loop(void *arg) {
     bool saw_input_eos = false;
     bool v_eos = (vcodec == NULL);
     bool a_eos = (acodec == NULL);
-    int64_t clock_origin_us = now_us();
+    int64_t clock_origin_ns = now_ns();
     int64_t pts_origin_us = -1;
     g_vid_frames_rendered = 0;
     g_vid_frames_dropped = 0;
+    g_vid_speed_dirty = false;
+
+    float *f32_buf = NULL;
+    size_t f32_cap = 0;
 
     while (!g_vid_stop && !(v_eos && a_eos)) {
         int64_t seek_target = g_vid_seek_us;
@@ -184,20 +189,30 @@ static void *video_loop(void *arg) {
             v_eos = (vcodec == NULL);
             a_eos = (acodec == NULL);
             pts_origin_us = -1;
-            clock_origin_us = now_us();
+            clock_origin_ns = now_ns();
             g_vid_pos_us = seek_target;
+        }
+
+        if (g_vid_speed_dirty) {
+            g_vid_speed_dirty = false;
+            pts_origin_us = g_vid_pos_us;
+            clock_origin_ns = now_ns();
         }
 
         if (g_vid_paused) {
             bloodvlc_aaudio_set_paused(true);
-            usleep(15000);
-            clock_origin_us = now_us() - (g_vid_pos_us - (pts_origin_us >= 0 ? pts_origin_us : 0));
+            usleep(12000);
+            int32_t spd = g_vid_speed_percent;
+            int64_t elapsed_ns = (pts_origin_us >= 0)
+                ? ((g_vid_pos_us - pts_origin_us) * 1000LL * 100LL) / (int64_t)spd
+                : 0;
+            clock_origin_ns = now_ns() - elapsed_ns;
             continue;
         }
         bloodvlc_aaudio_set_paused(false);
 
         if (!saw_input_eos) {
-            for (int burst = 0; burst < 4 && !saw_input_eos; burst++) {
+            for (int burst = 0; burst < 6 && !saw_input_eos; burst++) {
                 int track_idx = AMediaExtractor_getSampleTrackIndex(ex);
                 if (track_idx < 0) {
                     saw_input_eos = true;
@@ -217,9 +232,7 @@ static void *video_loop(void *arg) {
                     continue;
                 }
                 ssize_t in_idx = AMediaCodec_dequeueInputBuffer(target, 0);
-                if (in_idx < 0) {
-                    break;
-                }
+                if (in_idx < 0) break;
                 size_t buf_size = 0;
                 uint8_t *buf = AMediaCodec_getInputBuffer(target, (size_t)in_idx, &buf_size);
                 ssize_t sample_size = AMediaExtractor_readSampleData(ex, buf, buf_size);
@@ -238,35 +251,46 @@ static void *video_loop(void *arg) {
         if (vcodec != NULL && !v_eos) {
             AMediaCodecBufferInfo info;
             ssize_t out_idx = AMediaCodec_dequeueOutputBuffer(vcodec, &info, 0);
-            if (out_idx >= 0) {
+            if (out_idx == AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED) {
+                AMediaFormat *new_fmt = AMediaCodec_getOutputFormat(vcodec);
+                if (new_fmt != NULL) {
+                    int32_t nw = 0, nh = 0;
+                    if (AMediaFormat_getInt32(new_fmt, AMEDIAFORMAT_KEY_WIDTH, &nw) && nw > 0) g_vid_width = nw;
+                    if (AMediaFormat_getInt32(new_fmt, AMEDIAFORMAT_KEY_HEIGHT, &nh) && nh > 0) g_vid_height = nh;
+                    AMediaFormat_delete(new_fmt);
+                }
+                did_work = true;
+            } else if (out_idx >= 0) {
                 did_work = true;
                 if (info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM) {
                     v_eos = true;
                 }
-                bool render = info.size > 0;
-                if (render) {
-                    if (pts_origin_us < 0) {
-                        pts_origin_us = info.presentationTimeUs;
-                        clock_origin_us = now_us();
-                    }
+                if (info.size > 0) {
                     int32_t spd = g_vid_speed_percent;
                     if (spd < 25) spd = 25;
                     if (spd > 400) spd = 400;
-                    int64_t scaled_pts = ((info.presentationTimeUs - pts_origin_us) * 100LL) / (int64_t)spd;
-                    int64_t target_wall = clock_origin_us + scaled_pts;
-                    int64_t diff_us = target_wall - now_us();
-                    if (diff_us > 1500 && diff_us < 100000) {
-                        usleep((useconds_t)(diff_us > 8000 ? 8000 : diff_us));
+                    if (pts_origin_us < 0) {
+                        pts_origin_us = info.presentationTimeUs;
+                        clock_origin_ns = now_ns();
                     }
-                    if (diff_us < -100000) {
-                        render = false;
+                    int64_t rel_pts_ns = ((info.presentationTimeUs - pts_origin_us) * 1000LL * 100LL) / (int64_t)spd;
+                    int64_t target_ns = clock_origin_ns + rel_pts_ns;
+                    int64_t cur_ns = now_ns();
+                    int64_t diff_ns = target_ns - cur_ns;
+                    if (diff_ns < -120000000LL) {
+                        /* Way behind — drop frame to catch up smoothly. */
                         g_vid_frames_dropped++;
+                        AMediaCodec_releaseOutputBuffer(vcodec, (size_t)out_idx, false);
                     } else {
+                        /* Schedule exact VSYNC presentation timestamp in SurfaceFlinger! */
                         g_vid_frames_rendered++;
+                        AMediaCodec_releaseOutputBufferAtTime(vcodec, (size_t)out_idx,
+                            diff_ns > 0 ? target_ns : cur_ns);
                     }
                     g_vid_pos_us = info.presentationTimeUs;
+                } else {
+                    AMediaCodec_releaseOutputBuffer(vcodec, (size_t)out_idx, false);
                 }
-                AMediaCodec_releaseOutputBuffer(vcodec, (size_t)out_idx, render);
             }
         }
 
@@ -274,25 +298,44 @@ static void *video_loop(void *arg) {
             for (int aburst = 0; aburst < 4 && !a_eos; aburst++) {
                 AMediaCodecBufferInfo info;
                 ssize_t out_idx = AMediaCodec_dequeueOutputBuffer(acodec, &info, 0);
+                if (out_idx == AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED) {
+                    AMediaFormat *new_afmt = AMediaCodec_getOutputFormat(acodec);
+                    if (new_afmt != NULL) {
+                        int32_t nr = 0, nc = 0;
+                        AMediaFormat_getInt32(new_afmt, AMEDIAFORMAT_KEY_SAMPLE_RATE, &nr);
+                        AMediaFormat_getInt32(new_afmt, AMEDIAFORMAT_KEY_CHANNEL_COUNT, &nc);
+                        if (nr > 0 && nc > 0 && (nr != a_rate || nc != a_ch)) {
+                            a_rate = nr;
+                            a_ch = nc;
+                            bloodvlc_aaudio_open(a_rate, a_ch);
+                        }
+                        AMediaFormat_delete(new_afmt);
+                    }
+                    did_work = true;
+                    continue;
+                }
                 if (out_idx < 0) break;
                 did_work = true;
                 if (info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM) {
                     a_eos = true;
                 }
-                if (info.size > 0 && a_ch > 0) {
+                if (info.size > 0 && a_ch > 0 && g_vid_speed_percent == 100) {
                     size_t buf_size = 0;
                     uint8_t *buf = AMediaCodec_getOutputBuffer(acodec, (size_t)out_idx, &buf_size);
                     if (buf != NULL) {
-                        int32_t sample_count = (int32_t)(info.size / 2); /* PCM 16-bit */
+                        int32_t sample_count = (int32_t)(info.size / 2);
                         int32_t frames = sample_count / a_ch;
-                        const int16_t *pcm16 = (const int16_t *)(buf + info.offset);
-                        float *f32 = (float *)malloc((size_t)sample_count * sizeof(float));
-                        if (f32 != NULL) {
+                        if ((size_t)sample_count > f32_cap) {
+                            free(f32_buf);
+                            f32_cap = (size_t)sample_count;
+                            f32_buf = (float *)malloc(f32_cap * sizeof(float));
+                        }
+                        if (f32_buf != NULL) {
+                            const int16_t *pcm16 = (const int16_t *)(buf + info.offset);
                             for (int32_t i = 0; i < sample_count; i++) {
-                                f32[i] = (float)pcm16[i] / 32768.0f;
+                                f32_buf[i] = (float)pcm16[i] / 32768.0f;
                             }
-                            bloodvlc_aaudio_write(f32, frames);
-                            free(f32);
+                            bloodvlc_aaudio_write(f32_buf, frames);
                         }
                         if (vcodec == NULL) {
                             g_vid_pos_us = info.presentationTimeUs;
@@ -302,11 +345,13 @@ static void *video_loop(void *arg) {
                 AMediaCodec_releaseOutputBuffer(acodec, (size_t)out_idx, false);
             }
         }
+
         if (!did_work) {
             usleep(1000);
         }
     }
 
+    free(f32_buf);
     if (vcodec != NULL) { AMediaCodec_stop(vcodec); AMediaCodec_delete(vcodec); }
     if (acodec != NULL) { AMediaCodec_stop(acodec); AMediaCodec_delete(acodec); }
     bloodvlc_aaudio_close();
@@ -364,6 +409,8 @@ void bloodvlc_media_set_speed(int32_t speed_percent) {
     if (speed_percent < 25) speed_percent = 25;
     if (speed_percent > 400) speed_percent = 400;
     g_vid_speed_percent = speed_percent;
+    g_vid_speed_dirty = true;
 }
 int32_t bloodvlc_media_get_speed(void) { return g_vid_speed_percent; }
 bool bloodvlc_media_is_playing(void) { return g_vid_running && !g_vid_paused; }
+bool bloodvlc_media_is_active(void) { return g_vid_running; }
