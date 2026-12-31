@@ -955,7 +955,14 @@ public class BloodVlcActivity extends Activity {
         if (req == REQ_OPEN_MEDIA) {
             cues.clear();
             subtitleOverlay.setVisibility(View.GONE);
-            playUri(data.getData());
+            Uri uri = data.getData();
+            if (activeSurface != null && activeSurface.isValid()) {
+                playUri(uri);
+            } else {
+                // Returning from SAF picker: wait until SurfaceHolder.surfaceCreated fires
+                // so video never starts with a NULL Surface (black screen with audio).
+                pendingUri = uri;
+            }
         }
         if (req == REQ_OPEN_SUB) loadSubtitleFile(data.getData());
     }
