@@ -77,18 +77,25 @@ _\* On `sdk_gphone64_x86_64`, `blood-vlc` runs under ARM64 translation, and VLC 
 
 _\* On `moto g85 5G`, the default HW decoder rejected 3840×2160 `video/avc`, so `blood-vlc` automatically fell back to `c2.android.avc.decoder` in 72 ms and played cleanly._
 
-## Credits & Inspiration
+## Credits
 
-This project was created with the assistance of AI tools for architecture exploration, coding, debugging, and documentation.
+`blood-vlc` is inspired by **[VLC media player](https://www.videolan.org/vlc/)** and is an independent project with no affiliation with or endorsement by VideoLAN.
 
-`blood-vlc` is deeply inspired by **[VLC media player](https://www.videolan.org/vlc/)** and the **[VideoLAN](https://www.videolan.org/)** open-source community:
+### Dependencies & Ecosystem Projects
 
-- VLC media player: https://www.videolan.org/vlc/
-- VideoLAN organization: https://www.videolan.org/
-- VLC source repository: https://code.videolan.org/videolan/vlc
-- VLC for Android: https://code.videolan.org/videolan/vlc-android
+- **[blood-android-fs](https://github.com/vinny/blood-android-fs)** — Android storage/SAF integration (by vinny).
+- **[blood-iconify](https://github.com/vinny/blood-iconify)** — offline IconifyJSON parsing and SVG icon rendering (by vinny).
+- **[blooding](https://github.com/vinny/blooding)** — `blooding_core` design tokens and Light/Dark/High-Contrast themes (by vinny).
+- **[BloodRead](https://github.com/vinny/bloodread)** — reference architecture for building signed Blood Android ARM64 APKs without Gradle (by vinny).
+- **[remux.blood](https://github.com/8bury/remux.blood)** — pure-Blood MKV, WebM, MP4, and MOV demuxer/muxer.
+- **[korotkoff](https://github.com/sithtoast/korotkoff)** — pure-Blood audio decoding (AAC, AC-3, E-AC-3, ALAC, FLAC, MP2, MP3, Opus, Vorbis, WAV).
+- **[vtt-srt](https://github.com/Blood-Libs/vtt-srt)** — pure-Blood SRT, WebVTT, and ASS/SSA subtitle engine.
+- **[Blood](https://github.com/anomalyco/blood)** — compiler and official packages (`ui`, `ui.android`, `timeline`, `audio`).
+- **[Lucide](https://lucide.dev/)** — icon set used for player controls (ISC license).
 
-`blood-vlc` is an independent project written in Blood and is not affiliated with or endorsed by VideoLAN.
+## AI Assistance
+
+This project was developed with the assistance of AI tools for architecture planning, code generation, debugging, benchmarking, and documentation.
 
 ## License
 
