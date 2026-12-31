@@ -1,0 +1,49 @@
+namespace blood_vlc
+
+test "media library upserts, counts by kind, tracks resume, and removes items" {
+    let lib = MediaLibrary.new()
+    assert lib.len() == 0
+    assert LIBRARY_SCHEMA_SQL.contains("CREATE TABLE IF NOT EXISTS media_items")
+    assert is_supported_media_ext("flac")
+    assert is_supported_media_ext("mkv")
+    assert !is_supported_media_ext("pdf")
+
+    let id1 = lib.upsert(MediaItem.new(0, "content://a.flac", "Song A", .Audio, 180_000, 6_000_000))
+    let id2 = lib.upsert(MediaItem.new(0, "content://b.mp4", "Movie B", .Video, 3_600_000, 800_000_000))
+    assert lib.len() == 2
+    assert lib.count_kind(.Audio) == 1
+    assert lib.count_kind(.Video) == 1
+
+    // Upsert matching URI updates in place without duplicating.
+    let id1_again = lib.upsert(MediaItem.new(0, "content://a.flac", "Song A (Remaster)", .Audio, 181_000, 6_100_000))
+    assert id1_again == id1
+    assert lib.len() == 2
+
+    lib.set_resume_ms(id2, 42_500)
+    assert lib.resume_ms(id2) == 42_500
+    assert lib.resume_ms(id1) == 0
+
+    assert lib.remove(id2)
+    assert lib.len() == 1
+    assert lib.resume_ms(id2) == 0
+    assert !lib.remove(9999)
+}
+
+test "blood_iconify loads embedded controls and renders SVG" {
+    let set = load_vlc_icons()?
+    assert set.count() == 8
+    assert set.has("play")
+    assert set.has("pause")
+    assert set.has("square")
+    assert set.has("folder")
+    assert set.has("volume-2")
+
+    let svg = render_vlc_icon_svg("play", "#FF8800", 24)?
+    assert svg.contains("<svg")
+    assert svg.contains("#FF8800")
+
+    match render_vlc_icon_svg("does-not-exist", "#FFFFFF", 24) {
+        .Err(.InvalidSource(_)) => {}
+        _ => assert false
+    }
+}

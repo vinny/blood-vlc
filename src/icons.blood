@@ -1,0 +1,40 @@
+namespace blood_vlc
+
+/// Subset IconifyJSON bundle for blood-vlc controls (Lucide icons, ISC license).
+pub const VLC_ICONS_JSON: str = "{\"prefix\":\"lucide\",\"info\":{\"name\":\"Lucide\",\"author\":{\"name\":\"Lucide Contributors\",\"url\":\"https://github.com/lucide-icons/lucide\"},\"license\":{\"title\":\"ISC\",\"spdx\":\"ISC\",\"url\":\"https://github.com/lucide-icons/lucide/blob/main/LICENSE\"}},\"width\":24,\"height\":24,\"icons\":{\"play\":{\"body\":\"<polygon fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" stroke-width=\\\"2\\\" points=\\\"6 3 20 12 6 21 6 3\\\"/>\"},\"pause\":{\"body\":\"<g fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" stroke-width=\\\"2\\\"><rect width=\\\"4\\\" height=\\\"16\\\" x=\\\"6\\\" y=\\\"4\\\" rx=\\\"1\\\"/><rect width=\\\"4\\\" height=\\\"16\\\" x=\\\"14\\\" y=\\\"4\\\" rx=\\\"1\\\"/></g>\"},\"square\":{\"body\":\"<rect width=\\\"18\\\" height=\\\"18\\\" x=\\\"3\\\" y=\\\"3\\\" rx=\\\"2\\\" fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-width=\\\"2\\\"/>\"},\"folder\":{\"body\":\"<path fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" stroke-width=\\\"2\\\" d=\\\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\\\"/>\"},\"sun\":{\"body\":\"<g fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" stroke-width=\\\"2\\\"><circle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"4\\\"/><path d=\\\"M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\\\"/></g>\"},\"moon\":{\"body\":\"<path fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" stroke-width=\\\"2\\\" d=\\\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9\\\"/>\"},\"circle-dot\":{\"body\":\"<g fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" stroke-width=\\\"2\\\"><circle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"9\\\"/><circle cx=\\\"12\\\" cy=\\\"12\\\" r=\\\"2.5\\\" fill=\\\"currentColor\\\"/></g>\"},\"volume-2\":{\"body\":\"<path fill=\\\"none\\\" stroke=\\\"currentColor\\\" stroke-linecap=\\\"round\\\" stroke-linejoin=\\\"round\\\" stroke-width=\\\"2\\\" d=\\\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\\\"/>\"}}}"
+
+/// Parses the embedded offline `blood-vlc` icon set using `blood_iconify`.
+pub fn load_vlc_icons() -> Result<blood_iconify.IconSet, PlayerError> {
+    let res: Result<blood_iconify.IconSet, blood_iconify.IconError> = try blood_iconify.parse_icon_set_json(VLC_ICONS_JSON)
+    match res {
+        .Ok(set) => .Ok(move set)
+        .Err(_) => .Err(.InvalidSource("failed to parse embedded icon set"))
+    }
+}
+
+/// Renders an icon from the embedded set to an SVG string.
+pub fn render_vlc_icon_svg(name: str, color: str, size: u32) -> Result<str, PlayerError> {
+    let set = load_vlc_icons()?
+    let resolved_res: Result<blood_iconify.ResolvedIcon, blood_iconify.IconError> = try blood_iconify.resolve_icon(set, name)
+    let resolved = match resolved_res {
+        .Ok(r) => r
+        .Err(_) => return .Err(.InvalidSource("unknown icon name"))
+    }
+    let opts = blood_iconify.RenderOptions {
+        width: size.to_i64(),
+        height: size.to_i64(),
+        color: color.clone(),
+        opacity: "",
+        rotate: 0,
+        h_flip: false,
+        v_flip: false,
+        class_name: "",
+        id_attr: "",
+        title: "",
+    }
+    let svg_res: Result<str, blood_iconify.IconError> = try blood_iconify.render_svg(resolved, opts)
+    match svg_res {
+        .Ok(svg) => .Ok(svg)
+        .Err(_) => .Err(.InvalidSource("failed to render icon SVG"))
+    }
+}

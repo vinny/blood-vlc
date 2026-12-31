@@ -25,14 +25,22 @@ blood test
 
 ## Benchmarks (blood-vlc vs VLC for Android)
 
-### Baseline Measurements (Emulator `sdk_gphone64_x86_64`, idle, ARM translation)
+### Test Environments
+
+| Environment | Model | Android / API | ABIs | CPU Cores | RAM (Total / Avail) | Screen |
+|---|---|---|---|---|---|---|
+| **Emulator** | `sdk_gphone64_x86_64` | Android 17 (API 37) | `x86_64, arm64-v8a` | 6 | 3.82 GB / 2.14 GB | 1080×2400 @ 420 dpi |
+| **Physical Device** | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ | _Pending_ |
+
+### Baseline Measurements (Emulator, idle, ARM translation)
 
 | Metric | `blood-vlc` (`0.1.0`) | VLC for Android |
 |---|---|---|
 | APK size (signed `arm64-v8a`) | **0.41 MB** (430,963 bytes) | _Pending_ |
-| Cold start (`am start -W`) | **622 ms** | _Pending_ |
-| Idle RAM (`TOTAL PSS`) | **41.0 MB** (41,976 KB) | _Pending_ |
-| Idle Native Heap / Dalvik Heap | **9.0 MB / 0.7 MB** | _Pending_ |
+| Cold start (`am start -W`) | **622 ms** (run 1) / **809 ms** (run 2) | _Pending_ |
+| Idle RAM (`TOTAL PSS`) | **41.0–41.3 MB** (41,976–42,274 KB) | _Pending_ |
+| Idle RSS (`TOTAL RSS`) | **147.1–147.2 MB** | _Pending_ |
+| Idle Native Heap | **9.0 MB** | _Pending_ |
 
 ### Media Playback Matrix (Emulator & Physical Device)
 

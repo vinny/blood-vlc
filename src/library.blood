@@ -1,0 +1,126 @@
+namespace blood_vlc
+
+/// SQLite schema ready for `bsqlite` persistence on Android and desktop.
+pub const LIBRARY_SCHEMA_SQL: str = "CREATE TABLE IF NOT EXISTS media_items (id INTEGER PRIMARY KEY, uri TEXT NOT NULL UNIQUE, title TEXT NOT NULL, artist TEXT NOT NULL, album TEXT NOT NULL, kind INTEGER NOT NULL, duration_ms INTEGER NOT NULL, size_bytes INTEGER NOT NULL, resume_ms INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS playlists (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE); CREATE TABLE IF NOT EXISTS playlist_items (playlist_id INTEGER NOT NULL, position INTEGER NOT NULL, media_id INTEGER NOT NULL, PRIMARY KEY (playlist_id, position));"
+
+/// Stored playback progress for a library item.
+@derive(Copy, Eq, Show)
+pub struct ResumeEntry {
+    pub media_id: u64
+    pub position_ms: u64
+}
+
+/// Pure-Blood in-memory media library index with resume positions.
+/// Mirrors the `bsqlite` schema above so it can run with `caps: []` in core/tests.
+pub struct MediaLibrary {
+    pub items: Vec<MediaItem>
+    pub resumes: Vec<ResumeEntry>
+    pub next_id: u64
+}
+
+/// Creates an empty media library.
+pub fn MediaLibrary.new() -> MediaLibrary {
+    MediaLibrary {
+        items: [],
+        resumes: [],
+        next_id: 1,
+    }
+}
+
+/// Returns total number of indexed media items.
+pub fn MediaLibrary.len(lib: MediaLibrary) -> u64 {
+    lib.items.len()
+}
+
+/// Inserts a media item (or updates the existing entry matching `uri`) and returns its id.
+pub fn MediaLibrary.upsert(mut lib: MediaLibrary, move item: MediaItem) -> u64 {
+    for i in 0..lib.items.len() {
+        if lib.items[i].uri == item.uri {
+            let id = lib.items[i].id
+            lib.items[i].title = item.title
+            lib.items[i].artist = item.artist
+            lib.items[i].album = item.album
+            lib.items[i].kind = item.kind
+            lib.items[i].duration_ms = item.duration_ms
+            lib.items[i].size_bytes = item.size_bytes
+            return id
+        }
+    }
+    let id = if item.id > 0 { item.id } else { lib.next_id }
+    if id >= lib.next_id {
+        lib.next_id = id + 1
+    }
+    let stored = MediaItem {
+        id,
+        uri: item.uri,
+        title: item.title,
+        artist: item.artist,
+        album: item.album,
+        kind: item.kind,
+        duration_ms: item.duration_ms,
+        size_bytes: item.size_bytes,
+    }
+    lib.items.push(move stored)
+    id
+}
+
+/// Counts indexed items matching `kind`.
+pub fn MediaLibrary.count_kind(lib: MediaLibrary, kind: MediaKind) -> u64 {
+    let n: u64 = 0
+    for it in lib.items {
+        if it.kind == kind {
+            n += 1
+        }
+    }
+    n
+}
+
+/// Records or updates the resume position (ms) for `media_id`.
+pub fn MediaLibrary.set_resume_ms(mut lib: MediaLibrary, media_id: u64, position_ms: u64) {
+    for i in 0..lib.resumes.len() {
+        if lib.resumes[i].media_id == media_id {
+            lib.resumes[i].position_ms = position_ms
+            return
+        }
+    }
+    lib.resumes.push(ResumeEntry { media_id, position_ms })
+}
+
+/// Returns the saved resume position (ms) for `media_id`, defaulting to 0.
+pub fn MediaLibrary.resume_ms(lib: MediaLibrary, media_id: u64) -> u64 {
+    for entry in lib.resumes {
+        if entry.media_id == media_id {
+            return entry.position_ms
+        }
+    }
+    0
+}
+
+/// Removes an item and its saved resume entry by `media_id`. Returns true if removed.
+pub fn MediaLibrary.remove(mut lib: MediaLibrary, media_id: u64) -> bool {
+    let kept: Vec<MediaItem> = []
+    let removed = false
+    for it in lib.items {
+        if it.id == media_id {
+            removed = true
+        } else {
+            kept.push(it.clone())
+        }
+    }
+    lib.items = move kept
+    if removed {
+        let kept_res: Vec<ResumeEntry> = []
+        for r in lib.resumes {
+            if r.media_id != media_id {
+                kept_res.push(r)
+            }
+        }
+        lib.resumes = move kept_res
+    }
+    removed
+}
+
+/// Returns true when a lowercase file extension represents supported audio or video media.
+pub fn is_supported_media_ext(ext: str) -> bool {
+    MediaKind.from_extension(ext) != .Unknown
+}
