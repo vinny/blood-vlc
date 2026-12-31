@@ -35,6 +35,14 @@ Lock {
       hash: "blake3:f0484c913843b3284a83a93ee7e73510bf08249fffa2e5d4891ffd6bd5b930d0"
     }
     LockedDep {
+      name: "blooding_core"
+      url: "https://github.com/vinny/blooding.git"
+      version: "0.2.0"
+      ref: "refs/tags/v0.2.0"
+      commit: "420b7f36d19331888307bcacb5e11cdc3b73f30a"
+      hash: "blake3:f1cd5ce673de3fca33b6925953caf45c17e9a3ecc2466c210a2b65dc5b65e537"
+    }
+    LockedDep {
       name: "color"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
