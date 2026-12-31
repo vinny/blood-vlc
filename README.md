@@ -1,15 +1,18 @@
-<p align="left">
-  <img src="assets/icon.svg" alt="BloodVLC icon" width="72" height="72" />
+<p align="center">
+  <img src="assets/icon.svg" alt="BloodVLC icon" width="72" height="72" /><br />
+  <strong style="font-size: 2rem;">BloodVLC</strong>
 </p>
 
-# blood-vlc
+<p align="center">
+  <a href="https://github.com/vinny/blood-vlc/actions/workflows/blood-tests.yml"><img src="https://github.com/vinny/blood-vlc/actions/workflows/blood-tests.yml/badge.svg" alt="Blood Tests" /></a>
+  <a href="https://github.com/vinny/blood-vlc/actions/workflows/release-apk.yml"><img src="https://github.com/vinny/blood-vlc/actions/workflows/release-apk.yml/badge.svg" alt="Release APK" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="https://ko-fi.com/vinny1"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi" /></a>
+</p>
 
-[![Blood Tests](https://github.com/vinny/blood-vlc/actions/workflows/blood-tests.yml/badge.svg)](https://github.com/vinny/blood-vlc/actions/workflows/blood-tests.yml)
-[![Release APK](https://github.com/vinny/blood-vlc/actions/workflows/release-apk.yml/badge.svg)](https://github.com/vinny/blood-vlc/actions/workflows/release-apk.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/vinny1)
-
-A VLC-inspired multimedia player built in the [Blood](https://blood-lang.org/) programming language, designed around a pure-Blood core (`caps: []`) with planned reuse of ecosystem packages and Android native platform bridges (`blood-android-fs`, `blooding`, `blood-iconify`, `ui.android`, `AAudio`, and `AMediaCodec`).
+<p align="center">
+  A VLC-inspired multimedia player built in the <a href="https://blood-lang.org/">Blood</a> programming language, designed around a pure-Blood core (<code>caps: []</code>) with planned reuse of ecosystem packages and Android native platform bridges (<code>blood-android-fs</code>, <code>blooding</code>, <code>blood-iconify</code>, <code>ui.android</code>, <code>AAudio</code>, and <code>AMediaCodec</code>).
+</p>
 
 > **Note:** This is a personal hobby and learning project. It is under active experimentation and contains known bugs and rough edges.
 
