@@ -53,16 +53,27 @@ blood test
 
 _\* On `sdk_gphone64_x86_64`, `blood-vlc` runs under ARM64 translation, and VLC `3.7.2` is a full-featured production APK bundling `libVLC` and multiple codecs/ABIs._
 
-### Media Playback Matrix (Emulator & Physical Device)
+### Media Playback Matrix (5 s active playback, PSS RAM / Native Heap)
 
-| Profile | Format Target | `blood-vlc` (Emu / Device) | VLC (Emu / Device) |
+#### Physical Device (`moto g85 5G`, Android 16, native `arm64-v8a`)
+
+| Profile | File | `blood-vlc` (`0.1.0`) | VLC (`3.7.3 Beta 1`) |
 |---|---|---|---|
-| Audio (small) | ~5 MB FLAC / MP3 / AAC | _Pending_ | _Pending_ |
-| Audio (large) | ~100–300 MB FLAC / WAV | _Pending_ | _Pending_ |
-| Video (small) | ~10 MB 720p MP4 (H.264) | _Pending_ | _Pending_ |
-| Video (large) | ~500 MB–2 GB 1080p/4K MP4 / MKV | _Pending_ | _Pending_ |
+| **Audio (small)** | `sample-30s.mp3` (0.46 MB, MP3 44.1 kHz 2ch) | **61.8 MB** / 5.9 MB | **83.2 MB** / 12.2 MB |
+| **Audio (large)** | `sample-speech-30m.wav` (151.25 MB, WAV 44.1 kHz 1ch) | **61.8 MB** / 5.9 MB | **89.1 MB** / 12.7 MB |
+| **Video (small)** | `sample-10s-720p.mp4` (4.85 MB, 720p H.264 + AAC) | **62.8 MB** / 6.4 MB | **147.0 MB** / 22.1 MB |
+| **Video (large)** | `sample-mkv-files-sample_3840x2160.mkv` (126.47 MB, 4K MKV) | _HW decoder rejected 4K\*_ (`rendered=0`) | **711.2 MB** / 532.5 MB |
 
-Metrics tracked per run: time to first audio sample / video frame, average/peak PSS RAM, CPU %, dropped frames, seek latency.
+#### Emulator (`sdk_gphone64_x86_64`, Android 17)
+
+| Profile | File | `blood-vlc` (`0.1.0`, ARM trans.) | VLC (`3.7.2`) |
+|---|---|---|---|
+| **Audio (small)** | `sample-30s.mp3` (0.46 MB, MP3 44.1 kHz 2ch) | **45.5 MB** / 9.5 MB | **164.5 MB** / 15.6 MB |
+| **Audio (large)** | `sample-speech-30m.wav` (151.25 MB, WAV 44.1 kHz 1ch) | **45.6 MB** / 9.6 MB | **178.9 MB** / 16.8 MB |
+| **Video (small)** | `sample-10s-720p.mp4` (4.85 MB, 720p H.264 + AAC) | **46.6 MB** / 9.8 MB | **186.6 MB** / 24.3 MB |
+| **Video (large)** | `sample-mkv-files-sample_3840x2160.mkv` (126.47 MB, 4K H.264) | **45.5 MB** / 9.4 MB | **193.8 MB** / 53.0 MB |
+
+_\* On `moto g85 5G`, `AMediaCodec_configure` rejected 3840×2160 `video/avc` (device HW decoder limit); adding a software decoder fallback is planned. On `emulator-5554`, `c2.android.avc.decoder` decoded the 4K stream cleanly._
 
 ## Credits & Inspiration
 

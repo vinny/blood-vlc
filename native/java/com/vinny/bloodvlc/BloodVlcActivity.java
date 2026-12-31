@@ -55,6 +55,7 @@ public class BloodVlcActivity extends Activity {
     private boolean seeking = false;
     private Surface activeSurface = null;
     private ParcelFileDescriptor activePfd = null;
+    private Uri pendingUri = null;
 
     private LinearLayout root;
     private LinearLayout card;
@@ -119,6 +120,11 @@ public class BloodVlcActivity extends Activity {
             @Override
             public void surfaceCreated(SurfaceHolder holder) {
                 activeSurface = holder.getSurface();
+                if (pendingUri != null) {
+                    Uri u = pendingUri;
+                    pendingUri = null;
+                    playUri(u);
+                }
             }
 
             @Override
@@ -240,6 +246,25 @@ public class BloodVlcActivity extends Activity {
         applyTheme();
         setContentView(root);
         handler.post(uiTick);
+        handleViewIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleViewIntent(intent);
+    }
+
+    private void handleViewIntent(Intent intent) {
+        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            Uri uri = intent.getData();
+            if (activeSurface != null) {
+                playUri(uri);
+            } else {
+                pendingUri = uri;
+            }
+        }
     }
 
     @Override
@@ -317,7 +342,12 @@ public class BloodVlcActivity extends Activity {
             if (activePfd != null) {
                 try { activePfd.close(); } catch (Exception ignored) { }
             }
-            activePfd = getContentResolver().openFileDescriptor(uri, "r");
+            if ("file".equals(uri.getScheme())) {
+                activePfd = ParcelFileDescriptor.open(
+                        new java.io.File(uri.getPath()), ParcelFileDescriptor.MODE_READ_ONLY);
+            } else {
+                activePfd = getContentResolver().openFileDescriptor(uri, "r");
+            }
             if (activePfd == null) {
                 statusView.setText("Failed to open file");
                 return;
