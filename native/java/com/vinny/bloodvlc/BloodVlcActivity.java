@@ -617,7 +617,7 @@ public class BloodVlcActivity extends Activity {
         statsView = makeSettingsRow(body, "Playback stats", "Rendered: 0 · Dropped: 0 · Cues: 0", null);
 
         makeSettingsRow(body, "About blood-vlc",
-                "Inspired by VLC media player (videolan.org/vlc). Independent Blood 0.0.28 project.", null);
+                "Inspired by VLC media player (videolan.org/vlc). Independent Blood 0.0.29 project.", null);
 
         settingsPage.addView(body);
         contentHost.addView(settingsPage);

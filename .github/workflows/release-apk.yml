@@ -26,9 +26,9 @@ jobs:
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;28.0.13004108"
 
-      - name: Install Blood v0.0.28
+      - name: Install Blood v0.0.29
         run: |
-          curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz -o /tmp/blood.tar.gz
+          curl -fsSL https://github.com/anomalyco/blood/releases/download/v0.0.29/blood-0.0.29-linux-x86_64.tar.gz -o /tmp/blood.tar.gz
           mkdir -p "$HOME/.blood"
           tar -xzf /tmp/blood.tar.gz -C "$HOME/.blood"
           BLOOD_BIN="$(dirname "$(find "$HOME/.blood" -name blood -type f -executable | head -n1)")"

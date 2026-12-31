@@ -28,7 +28,7 @@
 
 ## Requirements
 
-- [Blood](https://github.com/anomalyco/blood) compiler `0.0.28` or compatible.
+- [Blood](https://github.com/anomalyco/blood) compiler `0.0.29` or compatible.
 
 ## Build & Test
 
