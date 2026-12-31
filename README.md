@@ -95,15 +95,15 @@ _\* On `moto g85 5G`, the default HW decoder rejected 3840×2160 `video/avc`, so
 
 ### Dependencies & Ecosystem Projects
 
-- **[blood-android-fs](https://github.com/vinny/blood-android-fs)** — Android storage/SAF integration (by vinny).
-- **[blood-iconify](https://github.com/vinny/blood-iconify)** — offline IconifyJSON parsing and SVG icon rendering (by vinny).
-- **[blooding](https://github.com/vinny/blooding)** — `blooding_core` design tokens and Light/Dark/High-Contrast themes (by vinny).
-- **[BloodRead](https://github.com/vinny/bloodread)** — reference architecture for building signed Blood Android ARM64 APKs without Gradle (by vinny).
-- **[remux.blood](https://github.com/8bury/remux.blood)** — pure-Blood MKV, WebM, MP4, and MOV demuxer/muxer.
-- **[korotkoff](https://github.com/sithtoast/korotkoff)** — pure-Blood audio decoding (AAC, AC-3, E-AC-3, ALAC, FLAC, MP2, MP3, Opus, Vorbis, WAV).
-- **[vtt-srt](https://github.com/Blood-Libs/vtt-srt)** — pure-Blood SRT, WebVTT, and ASS/SSA subtitle engine.
-- **[Blood](https://github.com/anomalyco/blood)** — compiler and official packages (`ui`, `ui.android`, `timeline`, `audio`).
-- **[Lucide](https://lucide.dev/)** — icon set used for player controls (ISC license).
+- **[blood-android-fs](https://github.com/vinny/blood-android-fs)** — Android storage/SAF integration (by [@vinny](https://github.com/vinny)).
+- **[blood-iconify](https://github.com/vinny/blood-iconify)** — offline IconifyJSON parsing and SVG icon rendering (by [@vinny](https://github.com/vinny)).
+- **[blooding](https://github.com/vinny/blooding)** — `blooding_core` design tokens and Light/Dark/High-Contrast themes (by [@vinny](https://github.com/vinny)).
+- **[BloodRead](https://github.com/vinny/bloodread)** — reference architecture for building signed Blood Android ARM64 APKs without Gradle (by [@vinny](https://github.com/vinny)).
+- **[remux.blood](https://github.com/8bury/remux.blood)** — pure-Blood MKV, WebM, MP4, and MOV demuxer/muxer (by [@8bury](https://github.com/8bury)).
+- **[korotkoff](https://github.com/sithtoast/korotkoff)** — pure-Blood audio decoding (AAC, AC-3, E-AC-3, ALAC, FLAC, MP2, MP3, Opus, Vorbis, WAV) (by [@sithtoast](https://github.com/sithtoast)).
+- **[vtt-srt](https://github.com/Blood-Libs/vtt-srt)** — pure-Blood SRT, WebVTT, and ASS/SSA subtitle engine (by [@Blood-Libs](https://github.com/Blood-Libs)).
+- **[Blood](https://github.com/anomalyco/blood)** — compiler and official packages (`ui`, `ui.android`, `timeline`, `audio`, `svg`) (by [@anomalyco](https://github.com/anomalyco)).
+- **[Lucide](https://lucide.dev/)** — icon set used for player controls (ISC license, by [@lucide-icons](https://github.com/lucide-icons)).
 
 ## AI Assistance
 
