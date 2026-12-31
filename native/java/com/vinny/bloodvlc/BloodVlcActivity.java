@@ -18,13 +18,16 @@ import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -74,6 +77,8 @@ public class BloodVlcActivity extends Activity {
     private static native long nativeMediaFramesDropped();
     private static native int nativeMediaVideoWidth();
     private static native int nativeMediaVideoHeight();
+    private static native void nativeMediaSetSpeed(int speedPercent);
+    private static native int nativeMediaGetSpeed();
     private static native boolean nativeMediaIsPlaying();
     private static native void nativeSetVolume(int volumePercent);
 
@@ -98,6 +103,14 @@ public class BloodVlcActivity extends Activity {
     private boolean subtitlesEnabled = true;
     private int lastVideoW = 0;
     private int lastVideoH = 0;
+    private int speedIndex = 1; // 0=50%, 1=100%, 2=150%, 3=200%
+    private static final int[] SPEEDS = {50, 100, 150, 200};
+    private static final String[] SPEED_LABELS = {"0.5x", "1x", "1.5x", "2x"};
+    private float touchStartY = 0f;
+    private float touchStartX = 0f;
+    private float startBrightness = 0.5f;
+    private int startVolume = 100;
+    private boolean draggingVertical = false;
     private Surface activeSurface = null;
     private ParcelFileDescriptor activePfd = null;
     private Uri pendingUri = null;
@@ -118,7 +131,9 @@ public class BloodVlcActivity extends Activity {
 
     private SurfaceView surfaceView;
     private TextView subtitleOverlay;
+    private TextView gestureOverlay;
     private TextView mediaTitleView;
+    private TextView speedBtn;
     private TextView timeCurrentView;
     private TextView timeTotalView;
     private TextView volLabel;
@@ -222,11 +237,80 @@ public class BloodVlcActivity extends Activity {
 
         viewport = new FrameLayout(this);
         viewport.setBackgroundColor(Color.BLACK);
-        viewport.setOnClickListener(v -> {
-            if (fullscreen) {
-                controlsVisible = !controlsVisible;
-                controlCard.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
+        final GestureDetector gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onSingleTapConfirmed(MotionEvent e) {
+                if (fullscreen) {
+                    controlsVisible = !controlsVisible;
+                    controlCard.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
+                }
+                return true;
             }
+
+            @Override
+            public boolean onDoubleTap(MotionEvent e) {
+                int w = viewport.getWidth();
+                if (w <= 0) return true;
+                long dur = nativeMediaDurationMs();
+                long pos = nativeMediaPositionMs();
+                if (e.getX() < w * 0.45f) {
+                    nativeMediaSeekMs(Math.max(0L, pos - 10_000L));
+                    showGestureToast("-10s");
+                } else if (e.getX() > w * 0.55f) {
+                    long target = pos + 10_000L;
+                    if (dur > 0 && target > dur) target = dur;
+                    nativeMediaSeekMs(target);
+                    showGestureToast("+10s");
+                } else {
+                    paused = !paused;
+                    nativeMediaSetPaused(paused);
+                    updatePlayPauseIcon();
+                    showGestureToast(paused ? "Paused" : "Playing");
+                }
+                return true;
+            }
+        });
+        viewport.setOnTouchListener((v, ev) -> {
+            gestureDetector.onTouchEvent(ev);
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    touchStartX = ev.getX();
+                    touchStartY = ev.getY();
+                    draggingVertical = false;
+                    float curB = getWindow().getAttributes().screenBrightness;
+                    startBrightness = curB < 0f ? 0.5f : curB;
+                    startVolume = volBar != null ? volBar.getProgress() : nativeDefaultVolume();
+                    break;
+                case MotionEvent.ACTION_MOVE: {
+                    float dy = touchStartY - ev.getY();
+                    float dx = Math.abs(ev.getX() - touchStartX);
+                    if (!draggingVertical && Math.abs(dy) > dp(18) && Math.abs(dy) > dx * 1.4f) {
+                        draggingVertical = true;
+                    }
+                    if (draggingVertical && viewport.getHeight() > 0) {
+                        float delta = dy / (float) viewport.getHeight();
+                        if (touchStartX < viewport.getWidth() * 0.5f) {
+                            float nb = Math.max(0.05f, Math.min(1.0f, startBrightness + delta));
+                            WindowManager.LayoutParams lp = getWindow().getAttributes();
+                            lp.screenBrightness = nb;
+                            getWindow().setAttributes(lp);
+                            showGestureToast("Brightness " + Math.round(nb * 100f) + "%");
+                        } else {
+                            int nv = Math.max(0, Math.min(200, startVolume + Math.round(delta * 200f)));
+                            nativeSetVolume(nv);
+                            if (volBar != null) volBar.setProgress(nv);
+                            if (volLabel != null) volLabel.setText(nv + "%");
+                            showGestureToast("Volume " + nv + "%");
+                        }
+                    }
+                    break;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    draggingVertical = false;
+                    break;
+            }
+            return true;
         });
 
         surfaceView = new SurfaceView(this);
@@ -268,6 +352,21 @@ public class BloodVlcActivity extends Activity {
         subLp.rightMargin = dp(16);
         viewport.addView(subtitleOverlay, subLp);
 
+        gestureOverlay = new TextView(this);
+        gestureOverlay.setTextColor(Color.WHITE);
+        gestureOverlay.setTextSize(14);
+        gestureOverlay.setTypeface(Typeface.DEFAULT_BOLD);
+        gestureOverlay.setPadding(dp(14), dp(8), dp(14), dp(8));
+        GradientDrawable gBg = new GradientDrawable();
+        gBg.setColor(0xC0000000);
+        gBg.setCornerRadius(dp(18));
+        gestureOverlay.setBackground(gBg);
+        gestureOverlay.setVisibility(View.GONE);
+        FrameLayout.LayoutParams gLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        gLp.gravity = Gravity.CENTER;
+        viewport.addView(gestureOverlay, gLp);
+
         viewport.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (lastVideoW > 0 && lastVideoH > 0) updateSurfaceAspect(lastVideoW, lastVideoH);
         });
@@ -292,6 +391,18 @@ public class BloodVlcActivity extends Activity {
         mediaTitleView.setTypeface(Typeface.DEFAULT_BOLD);
         mediaTitleView.setSingleLine(true);
         titleRow.addView(mediaTitleView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        speedBtn = new TextView(this);
+        speedBtn.setText(SPEED_LABELS[speedIndex]);
+        speedBtn.setTextSize(12);
+        speedBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        speedBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
+        speedBtn.setOnClickListener(v -> {
+            speedIndex = (speedIndex + 1) % SPEEDS.length;
+            nativeMediaSetSpeed(SPEEDS[speedIndex]);
+            speedBtn.setText(SPEED_LABELS[speedIndex]);
+            showGestureToast("Speed " + SPEED_LABELS[speedIndex]);
+        });
+        titleRow.addView(speedBtn);
         fsBtn = makeRoundIconBtn(LucideIcons.MAXIMIZE, 34, false, v -> toggleFullscreen());
         titleRow.addView(fsBtn);
         controlCard.addView(titleRow);
@@ -717,6 +828,14 @@ public class BloodVlcActivity extends Activity {
         primaryBg.setColor(accent);
         playPauseBtn.setBackground(primaryBg);
         fsBtn.setImageDrawable(LucideIcons.create(LucideIcons.MAXIMIZE, secondary, dp(18)));
+        if (speedBtn != null) {
+            speedBtn.setTextColor(accent);
+            GradientDrawable spBg = new GradientDrawable();
+            spBg.setColor(bg);
+            spBg.setStroke(1, border);
+            spBg.setCornerRadius(dp(10));
+            speedBtn.setBackground(spBg);
+        }
 
         if (themeLabel != null) {
             themeLabel.setText((themeMode == 0 ? "Light" : (themeMode == 1 ? "Dark" : "OLED")) + " (blooding_core)");
@@ -738,6 +857,32 @@ public class BloodVlcActivity extends Activity {
     private void updatePlayPauseIcon() {
         playPauseBtn.setImageDrawable(LucideIcons.create(
                 paused ? LucideIcons.PLAY : LucideIcons.PAUSE, Color.WHITE, dp(22)));
+    }
+
+    private final Runnable hideGestureToast = () -> {
+        if (gestureOverlay != null) gestureOverlay.setVisibility(View.GONE);
+    };
+
+    private void showGestureToast(String msg) {
+        if (gestureOverlay == null) return;
+        gestureOverlay.setText(msg);
+        gestureOverlay.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(hideGestureToast);
+        handler.postDelayed(hideGestureToast, 900);
+    }
+
+    private void tryAutoLoadSidecarSubtitle(Uri mediaUri) {
+        if (!"file".equals(mediaUri.getScheme()) || mediaUri.getPath() == null) return;
+        String path = mediaUri.getPath();
+        int dot = path.lastIndexOf('.');
+        String base = dot > 0 ? path.substring(0, dot) : path;
+        for (String ext : new String[]{".srt", ".vtt"}) {
+            File candidate = new File(base + ext);
+            if (candidate.exists() && candidate.isFile()) {
+                loadSubtitleFile(Uri.fromFile(candidate));
+                return;
+            }
+        }
     }
 
     private void updateSubtitleOverlay(long posMs) {
@@ -832,7 +977,13 @@ public class BloodVlcActivity extends Activity {
             currentUri = uri.toString();
             mediaTitleView.setText(ok ? name : ("Error: " + name));
             if (ok) {
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 mediaDb.upsert(currentUri, name, 2, 0, Math.max(0L, size));
+                if (cues.isEmpty()) {
+                    tryAutoLoadSidecarSubtitle(uri);
+                }
+            } else {
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             }
         } catch (Exception e) {
             mediaTitleView.setText("Error: " + e.getMessage());

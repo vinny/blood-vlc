@@ -25,6 +25,8 @@ extern int64_t bloodvlc_media_frames_rendered(void);
 extern int64_t bloodvlc_media_frames_dropped(void);
 extern int32_t bloodvlc_media_video_width(void);
 extern int32_t bloodvlc_media_video_height(void);
+extern void bloodvlc_media_set_speed(int32_t speed_percent);
+extern int32_t bloodvlc_media_get_speed(void);
 extern bool bloodvlc_media_is_playing(void);
 extern void bloodvlc_aaudio_set_volume(int32_t volume_percent);
 
@@ -86,6 +88,12 @@ static jint j_video_width(JNIEnv *env, jclass cls) {
 static jint j_video_height(JNIEnv *env, jclass cls) {
     (void)env; (void)cls; return (jint)bloodvlc_media_video_height();
 }
+static void j_set_speed(JNIEnv *env, jclass cls, jint speed_percent) {
+    (void)env; (void)cls; bloodvlc_media_set_speed((int32_t)speed_percent);
+}
+static jint j_get_speed(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; return (jint)bloodvlc_media_get_speed();
+}
 static jint j_default_volume(JNIEnv *env, jclass cls) {
     (void)env; (void)cls; return (jint)bloodvlc_default_volume();
 }
@@ -132,6 +140,8 @@ static const JNINativeMethod kBloodVlcMethods[] = {
     { "nativePaletteBorder", "(I)I", (void *)j_palette_border },
     { "nativeMediaVideoWidth", "()I", (void *)j_video_width },
     { "nativeMediaVideoHeight", "()I", (void *)j_video_height },
+    { "nativeMediaSetSpeed", "(I)V", (void *)j_set_speed },
+    { "nativeMediaGetSpeed", "()I", (void *)j_get_speed },
     { "nativeDefaultVolume", "()I", (void *)j_default_volume },
     { "nativeProbeKind", "(I)I", (void *)j_probe_kind },
     { "nativeMediaStartFd", "(IJLandroid/view/Surface;)Z", (void *)j_media_start_fd },

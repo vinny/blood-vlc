@@ -24,6 +24,7 @@ static volatile int32_t g_vid_width = 0;
 static volatile int32_t g_vid_height = 0;
 static volatile int64_t g_vid_frames_rendered = 0;
 static volatile int64_t g_vid_frames_dropped = 0;
+static volatile int32_t g_vid_speed_percent = 100;
 
 static int g_vid_fd = -1;
 static int64_t g_vid_size = 0;
@@ -248,7 +249,11 @@ static void *video_loop(void *arg) {
                         pts_origin_us = info.presentationTimeUs;
                         clock_origin_us = now_us();
                     }
-                    int64_t target_wall = clock_origin_us + (info.presentationTimeUs - pts_origin_us);
+                    int32_t spd = g_vid_speed_percent;
+                    if (spd < 25) spd = 25;
+                    if (spd > 400) spd = 400;
+                    int64_t scaled_pts = ((info.presentationTimeUs - pts_origin_us) * 100LL) / (int64_t)spd;
+                    int64_t target_wall = clock_origin_us + scaled_pts;
                     int64_t diff_us = target_wall - now_us();
                     if (diff_us > 1500 && diff_us < 100000) {
                         usleep((useconds_t)(diff_us > 8000 ? 8000 : diff_us));
@@ -355,4 +360,10 @@ int64_t bloodvlc_media_frames_rendered(void) { return g_vid_frames_rendered; }
 int64_t bloodvlc_media_frames_dropped(void) { return g_vid_frames_dropped; }
 int32_t bloodvlc_media_video_width(void) { return g_vid_width; }
 int32_t bloodvlc_media_video_height(void) { return g_vid_height; }
+void bloodvlc_media_set_speed(int32_t speed_percent) {
+    if (speed_percent < 25) speed_percent = 25;
+    if (speed_percent > 400) speed_percent = 400;
+    g_vid_speed_percent = speed_percent;
+}
+int32_t bloodvlc_media_get_speed(void) { return g_vid_speed_percent; }
 bool bloodvlc_media_is_playing(void) { return g_vid_running && !g_vid_paused; }
