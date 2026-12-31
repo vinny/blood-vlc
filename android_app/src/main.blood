@@ -4,40 +4,29 @@ extern service BridgeAnchor {
     fn touch() = "bloodvlc_bridge_anchor"
 }
 
-/// Returns packed 0xRRGGBB background color (0=Light, 1=Dark, 2=OLED).
+/// Returns packed 0xRRGGBB background color (0=Light, 1=Dark, 2=OLED) from `blooding_core`.
 @export("bloodvlc_palette_bg")
 pub fn palette_bg(mode_id: i32) -> u32 needs { BridgeAnchor } {
     BridgeAnchor.touch()
-    match mode_id {
-        1 => 0x111115
-        2 => 0x000000
-        _ => 0xF7F7FA
-    }
+    blood_vlc.theme_bg_hex(mode_id)
 }
 
-/// Returns packed 0xRRGGBB surface color (0=Light, 1=Dark, 2=OLED).
+/// Returns packed 0xRRGGBB surface color (0=Light, 1=Dark, 2=OLED) from `blooding_core`.
 @export("bloodvlc_palette_surface")
 pub fn palette_surface(mode_id: i32) -> u32 {
-    match mode_id {
-        1 => 0x1C1C23
-        2 => 0x0A0A0D
-        _ => 0xFFFFFF
-    }
+    blood_vlc.theme_surface_hex(mode_id)
 }
 
-/// Returns packed 0xRRGGBB VLC-inspired accent color.
+/// Returns packed 0xRRGGBB VLC-inspired accent color from `blooding_core`.
 @export("bloodvlc_palette_accent")
-pub fn palette_accent(_mode_id: i32) -> u32 {
-    0xFF8800
+pub fn palette_accent(mode_id: i32) -> u32 {
+    blood_vlc.theme_accent_hex(mode_id)
 }
 
-/// Returns packed 0xRRGGBB primary text color (0=Light, 1=Dark, 2=OLED).
+/// Returns packed 0xRRGGBB primary text color (0=Light, 1=Dark, 2=OLED) from `blooding_core`.
 @export("bloodvlc_palette_text")
 pub fn palette_text(mode_id: i32) -> u32 {
-    match mode_id {
-        1 | 2 => 0xF2F2F7
-        _ => 0x141418
-    }
+    blood_vlc.theme_text_hex(mode_id)
 }
 
 /// Returns the default player volume from the pure-Blood core (100%).

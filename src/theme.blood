@@ -1,0 +1,51 @@
+namespace blood_vlc
+
+/// Theme modes exposed to the player UI (mapped onto `blooding_core.Theme`).
+@derive(Copy, Eq, Show)
+pub enum VlcThemeMode {
+    Light
+    Dark
+    Oled
+}
+
+/// VLC-inspired primary accent color (orange).
+pub const VLC_ACCENT_HEX: u32 = 0xFF8800
+
+/// Builds a `blooding_core.Theme` customized with the blood-vlc accent color.
+pub fn vlc_theme(mode: VlcThemeMode) -> blooding_core.Theme {
+    let base = match mode {
+        .Light => blooding_core.Theme.blooding_light()
+        .Dark => blooding_core.Theme.blooding_dark()
+        .Oled => blooding_core.Theme.blooding_high_contrast()
+    }
+    base.with_accent(blooding_core.Rgb.from_hex(VLC_ACCENT_HEX))
+}
+
+/// Maps an integer mode id (0=Light, 1=Dark, 2=OLED) to `VlcThemeMode`.
+pub fn VlcThemeMode.from_id(mode_id: i32) -> VlcThemeMode {
+    match mode_id {
+        1 => .Dark
+        2 => .Oled
+        _ => .Light
+    }
+}
+
+/// Returns the background color (`0xRRGGBB`) for `mode_id`.
+pub fn theme_bg_hex(mode_id: i32) -> u32 {
+    vlc_theme(VlcThemeMode.from_id(mode_id)).colors.background.to_hex()
+}
+
+/// Returns the surface color (`0xRRGGBB`) for `mode_id`.
+pub fn theme_surface_hex(mode_id: i32) -> u32 {
+    vlc_theme(VlcThemeMode.from_id(mode_id)).colors.surface.to_hex()
+}
+
+/// Returns the accent color (`0xRRGGBB`) for `mode_id`.
+pub fn theme_accent_hex(mode_id: i32) -> u32 {
+    vlc_theme(VlcThemeMode.from_id(mode_id)).colors.accent.to_hex()
+}
+
+/// Returns the primary text color (`0xRRGGBB`) for `mode_id`.
+pub fn theme_text_hex(mode_id: i32) -> u32 {
+    vlc_theme(VlcThemeMode.from_id(mode_id)).colors.text_primary.to_hex()
+}
