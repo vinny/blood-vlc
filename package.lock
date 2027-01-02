@@ -4,7 +4,7 @@ Lock {
       name: "abi"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:6c38cf1053062fa300c0cf2e893cb7d88f4ed15c5a50fa105f765053bb811d41"
       path: "pkg/abi"
     }
@@ -12,41 +12,41 @@ Lock {
       name: "audio"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      ref: "refs/tags/v0.0.29"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      ref: "refs/tags/v0.0.30"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:840eb8a2428444a7eb2651282bc2c9d249ab80c80c6b006813ca2a47d1786e0c"
       path: "pkg/audio"
     }
     LockedDep {
       name: "blood_android_fs"
       url: "https://github.com/vinny/blood-android-fs.git"
-      version: "0.2.3"
-      ref: "refs/tags/v0.2.3"
-      commit: "c9b3cc69068de40724827fb6e05aa12e31eb7fcc"
-      hash: "blake3:9293f8cd74bd7d41a7380ed688a7e6a571a374881a77e1e0763077d3fa37f94d"
+      version: "0.2.4"
+      ref: "refs/tags/v0.2.4"
+      commit: "e6ca75539a67c1607885219c23099ff350afc135"
+      hash: "blake3:804c292e990abce75197f4a588c6fab8047de51df9d7aa36ce0ae17d18db5d49"
       allow_ffi: true
     }
     LockedDep {
       name: "blood_iconify"
       url: "https://github.com/vinny/blood-iconify.git"
-      version: "0.2.3"
-      ref: "refs/tags/v0.2.3"
-      commit: "8b2d3bd874777f7225a49aaa722c3243436fa40f"
-      hash: "blake3:3b5cf2818c2bfd621c3486bc6700cae7f7211cfe77ca7cacc692ed2d57b53c18"
+      version: "0.2.4"
+      ref: "refs/tags/v0.2.4"
+      commit: "d6ec80abe1f06efb4e4295374746d7f4761a15ef"
+      hash: "blake3:bbf98bd79903cb661e9702776fd752246399dfb58badb6c224ddd71ebcb1b2bc"
     }
     LockedDep {
       name: "blooding_core"
       url: "https://github.com/vinny/blooding.git"
-      version: "0.2.1"
-      ref: "refs/tags/v0.2.1"
-      commit: "34941ea3c6113e6b898c90164d691d0eb320944c"
-      hash: "blake3:a87ed1341aba997100505d328d88cd56449fcb7e1f7b08c3f9c121fcb671fc1a"
+      version: "0.2.2"
+      ref: "refs/tags/v0.2.2"
+      commit: "6aa45b0645ad0510dd126f59b4ac0ee845744a1e"
+      hash: "blake3:44d505b1a94d639e8de78299821f5110197705110a3620db62698586aea7d463"
     }
     LockedDep {
       name: "color"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:9cb46064a6e66cc55a359c3e91f9c18f2f21995791c74699faa47ee4bf82123f"
       path: "pkg/color"
     }
@@ -54,7 +54,7 @@ Lock {
       name: "gpu"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:14f987f5e5e323d6b967e596dc8ad8fe59b2482de8b419df4a7c73a579993510"
       path: "pkg/gpu"
     }
@@ -70,7 +70,7 @@ Lock {
       name: "motion"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:e0fbc2433a88a72735f1f34e0edc7455e286ec71bb3fa415cb9e18f02223f40e"
       path: "pkg/motion"
     }
@@ -87,8 +87,8 @@ Lock {
       name: "svg"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      ref: "refs/tags/v0.0.29"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      ref: "refs/tags/v0.0.30"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:9028fbfa597b864427468a492b55cd0b2a00bbe9a33968771565f45d036ff7d5"
       path: "pkg/svg"
       deps: ["color", "xml"]
@@ -97,8 +97,8 @@ Lock {
       name: "timeline"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      ref: "refs/tags/v0.0.29"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      ref: "refs/tags/v0.0.30"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:b8aaafc09c0d31fa5c3097fb68af00740ba07a4826040cafb55c02ddff999c06"
       path: "pkg/timeline"
     }
@@ -106,8 +106,8 @@ Lock {
       name: "ui"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      ref: "refs/tags/v0.0.29"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      ref: "refs/tags/v0.0.30"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:c34e02f4634a8549b322a9b78ea69443089e67f3179f0afd1a7b05e53458feb2"
       path: "pkg/ui"
       deps: ["abi", "color", "gpu", "motion", "ui.authority", "ui.doc", "ui.handoff", "ui.render_plan", "ui.tokens"]
@@ -118,8 +118,8 @@ Lock {
       name: "ui.android"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      ref: "refs/tags/v0.0.29"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      ref: "refs/tags/v0.0.30"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:d54e518b9c97e2e4e5f7b93f0605f32fe23b1b0e2a5f6b679a95e2ef62297f35"
       path: "pkg/ui/android"
       deps: ["ui", "ui.doc", "ui.tokens"]
@@ -129,7 +129,7 @@ Lock {
       name: "ui.authority"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:fd107a11696f5b29a609b3896efa5fab0a1b938cc36a5e587e5c06070c66720e"
       path: "pkg/ui/authority"
     }
@@ -137,7 +137,7 @@ Lock {
       name: "ui.doc"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:a8cfa810c9774309461c7d920e3be0f92a72dc55d3ca08c1b24fd8438bc926fa"
       path: "pkg/ui/doc"
     }
@@ -145,7 +145,7 @@ Lock {
       name: "ui.handoff"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:257e881cf33b912883d6dd7932979285d21a5c06f37827cf6dcbefb3fca550a2"
       path: "pkg/ui/handoff"
     }
@@ -153,7 +153,7 @@ Lock {
       name: "ui.render_plan"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:8e365542b2529235c51f6e89370cb06f5167a03a08c751d9097ba1ede97f071c"
       path: "pkg/ui/render_plan"
       deps: ["gpu"]
@@ -162,7 +162,7 @@ Lock {
       name: "ui.tokens"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:af5bfe939b4dddacb9a910e3bdeb1a7caf8ab304218b64d25d1350fd54d75646"
       path: "pkg/ui/tokens"
     }
@@ -171,14 +171,14 @@ Lock {
       url: "https://github.com/Blood-Libs/vtt-srt.git"
       version: "0.2.0"
       ref: "refs/heads/main"
-      commit: "44adf502b7c385af9da6e7c654d8158db3937db5"
-      hash: "blake3:abac3aa4581168c95de86f2dc3c24114fddeaec5e54988fcba1260aa2ae3aae1"
+      commit: "f2cf74e8194cb6c70cddcf19e24faef1536ba510"
+      hash: "blake3:82a4c3a4f49baf42fc9839b838540c19576325d673271b451f99b32ab6082fa0"
     }
     LockedDep {
       name: "xml"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"
-      commit: "e81cbcb1b714fe58b5f7105029795fb684385674"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
       hash: "blake3:ff4f0fedfeb32e30a958a8ae7d5752855892ff19112e95068f67894653d331df"
       path: "pkg/xml"
     }

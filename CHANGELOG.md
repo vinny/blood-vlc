@@ -2,6 +2,17 @@
 
 All notable changes to `blood-vlc` are documented in this file.
 
+## [0.2.4] - 2027-01-02
+
+### Changed
+- Upgraded compiler target, CI workflows, README, and About screen to **Blood `0.0.30`** (`api-diff`: 0 removed, 0 changed, 0 added).
+- Updated dependencies in `package.blood` and `package.lock`:
+  - `blood_android_fs` `v0.2.3` → `v0.2.4`
+  - `blood_iconify` `v0.2.3` → `v0.2.4`
+  - `blooding_core` `v0.2.1` → `v0.2.2`
+  - `vtt_srt` (`main`) and first-party `.Blood` packages updated via `blood pkg update`
+- Bumped package and APK version to `0.2.4` (`versionCode 6`).
+
 ## [0.2.3] - 2026-12-31
 
 ### Changed
